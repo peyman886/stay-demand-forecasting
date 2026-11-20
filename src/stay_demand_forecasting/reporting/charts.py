@@ -1,0 +1,260 @@
+"""Static SVG charts for the printable report (matplotlib, English labels — Persian prose lives in HTML).
+
+Colours: the light-mode steps of the dashboard's validated palette (CVD-safe adjacent pairs).
+Thin marks, hairline grid, no dual axes, a legend only when there are ≥ 2 series.
+"""
+
+from __future__ import annotations
+
+import io
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import polars as pl
+from matplotlib.ticker import FuncFormatter, PercentFormatter
+
+TURQUOISE, POMEGRANATE, LAPIS, SAFFRON, MAGENTA = "#0f8f82", "#d63a52", "#5563d6", "#b8780f", "#b04a9e"
+INK, INK2, MUTED, GRID, SURFACE = "#1c2140", "#4b5170", "#868aa3", "#e6e4dc", "#fbfaf7"
+SERIES = (TURQUOISE, POMEGRANATE, LAPIS, SAFFRON, MAGENTA)
+
+plt.rcParams.update({
+    "font.family": ["Segoe UI", "DejaVu Sans"],
+    "font.size": 9.5,
+    "axes.edgecolor": GRID,
+    "axes.labelcolor": INK2,
+    "axes.titlecolor": INK,
+    "axes.titlesize": 11,
+    "axes.titleweight": "semibold",
+    "axes.titlelocation": "left",
+    "axes.grid": True,
+    "grid.color": GRID,
+    "grid.linewidth": 0.7,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "xtick.color": MUTED,
+    "ytick.color": MUTED,
+    "xtick.labelcolor": INK2,
+    "ytick.labelcolor": INK2,
+    "legend.frameon": False,
+    "legend.fontsize": 8.5,
+    "figure.facecolor": SURFACE,
+    "axes.facecolor": SURFACE,
+    "svg.fonttype": "none",
+})
+
+
+def _svg(fig) -> str:
+    buf = io.StringIO()
+    fig.savefig(buf, format="svg", bbox_inches="tight", pad_inches=0.08)
+    plt.close(fig)
+    svg = buf.getvalue()
+    return svg[svg.index("<svg"):]
+
+
+def _thousands(x, _pos=None) -> str:
+    if abs(x) >= 1e6:
+        return f"{x / 1e6:.1f}M"
+    if abs(x) >= 1e3:
+        return f"{x / 1e3:.0f}k"
+    return f"{x:.0f}"
+
+
+def pace_chart(pace: pl.DataFrame) -> str:
+    fig, ax = plt.subplots(figsize=(7.2, 3.2))
+    colors = {1402: LAPIS, 1403: TURQUOISE, 1404: POMEGRANATE}
+    for year, grp in pace.sort("days_before", descending=True).group_by("year", maintain_order=True):
+        y = year[0]
+        ax.plot(-grp["days_before"], grp["observed"], color=colors[y], lw=2, label=f"Azar {y}")
+        last = grp.filter(pl.col("days_before") == 1)
+        if last.height:
+            ax.annotate(f"{_thousands(last['observed'][0])}", (-1, last["observed"][0]), xytext=(4, 0),
+                        textcoords="offset points", va="center", fontsize=8.5, color=INK)
+    ax.set_xlabel("days before 1 Azar (origin = last day of Aban)")
+    ax.set_ylabel("searches already logged")
+    ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
+    ax.set_title("Pace: Azar demand already on the books, by year")
+    ax.legend(loc="upper left")
+    return _svg(fig)
+
+
+def monthly_chart(monthly: pl.DataFrame) -> str:
+    fig, ax = plt.subplots(figsize=(7.2, 2.9))
+    m = monthly.filter(pl.col("days") >= 28)
+    x = np.arange(m.height)
+    colors = [POMEGRANATE if name.startswith("Azar") else LAPIS for name in m["jalali_month"]]
+    ax.bar(x, m["y_per_day"], color=colors, width=0.72)
+    ax.set_xticks(x, [n.replace(" 14", "\n14") for n in m["jalali_month"]], fontsize=7)
+    ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
+    ax.set_ylabel("searches per check-in day")
+    ax.set_title("Seasonality by Jalali check-in month (Azar highlighted)")
+    ax.grid(axis="x", visible=False)
+    return _svg(fig)
+
+
+def lead_chart(lead: pl.DataFrame) -> str:
+    fig, ax = plt.subplots(figsize=(7.2, 2.8))
+    ax.bar(lead["lead"], lead["share_last_365"], color=LAPIS, width=0.8)
+    for k in (1, 7, 14, 30):
+        cum = float(lead.filter(pl.col("lead") == k - 1)["cum_last_365"][0])
+        ax.axvline(k - 0.5, color=MUTED, lw=0.8)
+        ax.text(k - 0.3, ax.get_ylim()[1] * 0.92 if k > 1 else 0.1, f"{cum:.0%} logged\nwithin {k - 1}d",
+                fontsize=7.5, color=INK2, va="top")
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_xlabel("lead time = check-in − search date (days)")
+    ax.set_ylabel("share of searches")
+    ax.set_title("Most searches arrive in the last week before check-in")
+    ax.grid(axis="x", visible=False)
+    return _svg(fig)
+
+
+def completion_heatmap(completion: pl.DataFrame) -> str:
+    months = completion["month"].unique(maintain_order=True).to_list()
+    hs = sorted(completion["h"].unique().to_list())
+    mat = completion.pivot(on="h", index="month", values="share_observed").select([str(h) for h in hs]).to_numpy()
+    fig, ax = plt.subplots(figsize=(7.2, 5.0))
+    im = ax.imshow(mat, aspect="auto", cmap="Blues", vmin=0, vmax=1)
+    ax.set_yticks(range(len(months)), months, fontsize=7)
+    ax.set_xticks(range(0, len(hs), 2), [str(h) for h in hs[::2]], fontsize=7)
+    ax.set_xlabel("horizon h at the origin (days ahead)")
+    ax.set_title("Share of final demand already observed h days ahead, per check-in month")
+    ax.grid(False)
+    cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02, format=PercentFormatter(1.0, decimals=0))
+    cb.outline.set_visible(False)
+    return _svg(fig)
+
+
+def weekday_chart(weekday: pl.DataFrame) -> str:
+    names = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]
+    w = weekday.filter(pl.col("province") == "All").sort("dow")
+    fig, ax = plt.subplots(figsize=(4.6, 2.7))
+    colors = [POMEGRANATE if r > 1.1 else LAPIS for r in w["ratio"]]
+    ax.bar(names, w["ratio"], color=colors, width=0.7)
+    ax.axhline(1, color=MUTED, lw=0.8)
+    for i, r in enumerate(w["ratio"]):
+        ax.text(i, r + 0.02, f"{r:.2f}×", ha="center", fontsize=8, color=INK)
+    ax.set_title("Check-in weekday vs weekly mean")
+    ax.grid(axis="x", visible=False)
+    ax.set_ylim(0, max(w["ratio"]) * 1.15)
+    return _svg(fig)
+
+
+def concentration_chart(conc: pl.DataFrame) -> str:
+    fig, ax = plt.subplots(figsize=(4.6, 2.7))
+    ax.plot(conc["rank"], conc["cum_share"], color=TURQUOISE, lw=2)
+    for k in (10, 50):
+        v = float(conc["cum_share"][k - 1])
+        ax.scatter([k], [v], s=22, color=TURQUOISE, zorder=3, edgecolor=SURFACE, linewidth=1.5)
+        ax.annotate(f"top {k}: {v:.0%}", (k, v), xytext=(8, -12), textcoords="offset points", fontsize=8, color=INK)
+    ax.set_xscale("log")
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_xlabel("city rank (log scale)")
+    ax.set_title("Cumulative share of searches")
+    return _svg(fig)
+
+
+def log_activity_chart(act: pl.DataFrame) -> str:
+    fig, ax = plt.subplots(figsize=(7.2, 2.6))
+    ax.plot(act["log_date"], act["searches"], color=LAPIS, lw=1)
+    an = act.filter(pl.col("anomaly"))
+    ax.scatter(an["log_date"], an["searches"], s=16, color=POMEGRANATE, zorder=3,
+               label="anomalous day (>1.8× or <0.55× rolling median)")
+    ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
+    ax.set_title("Searches per log date: June-2025 war spike and isolated drops")
+    ax.legend(loc="upper left")
+    return _svg(fig)
+
+
+def leaderboard_chart(lb: pl.DataFrame) -> str:
+    lb = lb.sort("wape_holdout", descending=True)
+    fig, ax = plt.subplots(figsize=(7.2, 2.9))
+    y = np.arange(lb.height)
+    colors = [POMEGRANATE if m.startswith("lightgbm") else LAPIS for m in lb["model"]]
+    ax.barh(y, lb["wape_holdout"], color=colors, height=0.6)
+    for i, v in enumerate(lb["wape_holdout"]):
+        ax.text(v + 0.004, i, f"{v:.1%}", va="center", fontsize=8.5, color=INK)
+    ax.set_yticks(y, lb["label"])
+    ax.xaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_xlabel("WAPE on hold-out folds (Azar 1403, Mehr 1404, Aban 1404) — lower is better")
+    ax.set_title("Model ladder")
+    ax.grid(axis="y", visible=False)
+    ax.set_xlim(0, float(lb["wape_holdout"].max()) * 1.15)
+    return _svg(fig)
+
+
+def fold_chart(folds: pl.DataFrame, models: list[str], labels: dict[str, str]) -> str:
+    fig, ax = plt.subplots(figsize=(7.2, 3.0))
+    order = folds.select("fold", "fold_start").unique().sort("fold_start")
+    x = np.arange(order.height)
+    for color, model in zip(SERIES, models, strict=False):
+        f = order.join(folds.filter(pl.col("model") == model), on=["fold", "fold_start"], how="left")
+        ax.plot(x, f["wape"], color=color, lw=2, marker="o", ms=4.5, label=labels.get(model, model),
+                markeredgecolor=SURFACE, markeredgewidth=1)
+    hold = order.join(folds.select("fold", "holdout").unique(), on="fold")["holdout"].to_list()
+    for i, h in enumerate(hold):
+        if h:
+            ax.axvspan(i - 0.4, i + 0.4, color=SAFFRON, alpha=0.12, lw=0)
+    ax.set_xticks(x, [f.replace(" 14", "\n14") for f in order["fold"]], fontsize=7)
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_title("WAPE per backtest fold (shaded = hold-out)")
+    ax.legend(loc="upper left", ncol=3)
+    return _svg(fig)
+
+
+def horizon_chart(curve: pl.DataFrame, models: list[str], labels: dict[str, str]) -> str:
+    fig, ax = plt.subplots(figsize=(7.2, 2.9))
+    for color, model in zip(SERIES, models, strict=False):
+        c = curve.filter(pl.col("model") == model).sort("h")
+        ax.plot(c["h"], c["wape"], color=color, lw=2, label=labels.get(model, model))
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_xlabel("horizon h (days between origin and check-in)")
+    ax.set_title("Error grows with horizon: early-month check-ins are mostly observed")
+    ax.legend(loc="upper left", ncol=3)
+    return _svg(fig)
+
+
+def importance_chart(imp: pl.DataFrame, top: int = 15) -> str:
+    imp = imp.head(top).reverse()
+    fig, ax = plt.subplots(figsize=(4.6, 4.0))
+    ax.barh(imp["feature"], imp["share"], color=TURQUOISE, height=0.6)
+    ax.xaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_title("LightGBM gain share (mean over folds)")
+    ax.grid(axis="y", visible=False)
+    ax.tick_params(axis="y", labelsize=8)
+    return _svg(fig)
+
+
+def forecast_chart(daily: pl.DataFrame) -> str:
+    d = daily.sort("checkin")
+    x = np.arange(d.height)
+    fig, ax = plt.subplots(figsize=(7.4, 3.4))
+    ax.bar(x, d["obs"], color=TURQUOISE, width=0.72, label="already logged by 30 Aban (O)")
+    ax.bar(x, d["y_hat"] - d["obs"], bottom=d["obs"], color=POMEGRANATE, width=0.72, label="forecast remaining (R̂)")
+    ax.vlines(x, d["band_lo"], d["band_hi"], color=INK2, lw=1, label="P10–P90 (backtest errors)")
+    ax.plot(x, d["y_last_year"], color=LAPIS, lw=1.6, marker="o", ms=3, label="same weekday, Azar 1403 (actual)")
+    week = ["Sa", "Su", "Mo", "Tu", "We", "Th", "Fr"]
+    labels = [f"{j[-2:]}\n{week[int(w)]}" for j, w in zip(d["jalali"], d["dow"], strict=True)]
+    ax.set_xticks(x, labels, fontsize=7.5)
+    ax.set_xlabel("Azar 1404 day (1 Azar = Sat 22 Nov 2025)")
+    ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
+    ax.set_title("National demand forecast per check-in day")
+    ax.legend(loc="upper left", ncol=2, fontsize=7.8)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylim(0, float(max(d["band_hi"].max(), d["y_hat"].max())) * 1.25)
+    return _svg(fig)
+
+
+def aggregation_chart(agg: pl.DataFrame) -> str:
+    fig, ax = plt.subplots(figsize=(4.6, 2.7))
+    ax.plot(agg["n_clusters"], agg["wape"], color=MAGENTA, lw=2, marker="o", ms=5,
+            markeredgecolor=SURFACE, markeredgewidth=1)
+    for r in agg.iter_rows(named=True):
+        ax.annotate(f"{r['wape']:.1%}", (r["n_clusters"], r["wape"]), xytext=(0, 7), textcoords="offset points",
+                    ha="center", fontsize=7.5, color=INK)
+    ax.set_xscale("log")
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_xlabel("number of output units (log)")
+    ax.set_title("WAPE falls mechanically when outputs are pooled")
+    return _svg(fig)

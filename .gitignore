@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Data: the assignment forbids sharing the datasets — never commit them
+data/
+*.csv
+!outputs/results.csv
+
+# Pipeline artifacts (re-created by `uv run sdf all`)
+artifacts/
+
+# Web
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/public/data/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/*
+  "Yalda night" — Azar ends with Shab-e Yalda, the longest night of the year.
+  Night-indigo surfaces; series colours borrow from the Yalda table and Persian tile work:
+  turquoise (فیروزه) = already observed, pomegranate (انار) = still to come,
+  lapis (لاجورد), saffron (زعفران), magenta for further series.
+  The five series hues are validated for colour-vision deficiency on the chart surface.
+*/
+:root {
+  --night: #0e1330;
+  --panel: #161d40;
+  --panel-2: #1d2550;
+  --hairline: #2a3363;
+  --ink: #eef0f8;
+  --ink-2: #b3b9d3;
+  --muted: #7b84a8;
+
+  --turquoise: #1c9a8e;
+  --pomegranate: #e14a62;
+  --lapis: #6a78e6;
+  --saffron: #bf8016;
+  --magenta: #c25fb0;
+
+  --turquoise-soft: rgba(28, 154, 142, 0.18);
+  --pomegranate-soft: rgba(225, 74, 98, 0.18);
+  --saffron-bright: #f2b546;
+}
+
+@theme inline {
+  --color-night: var(--night);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-hairline: var(--hairline);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-turquoise: var(--turquoise);
+  --color-pomegranate: var(--pomegranate);
+  --color-lapis: var(--lapis);
+  --color-saffron: var(--saffron);
+  --color-saffron-bright: var(--saffron-bright);
+  --color-magenta: var(--magenta);
+  --font-sans: var(--font-vazirmatn), system-ui, sans-serif;
+  --font-serif: var(--font-markazi), var(--font-vazirmatn), serif;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--night);
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(106, 120, 230, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 0% 0%, rgba(225, 74, 98, 0.07), transparent 55%),
+    var(--night);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+}
+
+/* numbers and English terms stay left-to-right inside RTL prose */
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+:focus-visible {
+  outline: 2px solid var(--saffron-bright);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- long-form documentation ---------- */
+.prose-doc {
+  font-family: var(--font-sans);
+  line-height: 2;
+  font-size: 1rem;
+  color: var(--ink-2);
+  max-width: 46rem;
+}
+.prose-doc h1,
+.prose-doc h2,
+.prose-doc h3 {
+  font-family: var(--font-serif);
+  color: var(--ink);
+  line-height: 1.35;
+  scroll-margin-top: 1.5rem;
+}
+.prose-doc h1 { font-size: 2.6rem; font-weight: 700; margin: 0 0 1.5rem; }
+.prose-doc h2 { font-size: 1.9rem; font-weight: 700; margin: 2.75rem 0 0.75rem; }
+.prose-doc h3 { font-size: 1.4rem; font-weight: 600; margin: 2rem 0 0.5rem; }
+.prose-doc p { margin: 0 0 1.1rem; }
+.prose-doc strong { color: var(--ink); }
+.prose-doc a { color: var(--saffron-bright); text-decoration: underline; text-underline-offset: 3px; }
+.prose-doc ul,
+.prose-doc ol { padding-inline-start: 1.4rem; margin: 0 0 1.1rem; }
+.prose-doc ul { list-style: disc; }
+.prose-doc ol { list-style: decimal; }
+.prose-doc li { margin: 0.3rem 0; }
+.prose-doc li::marker { color: var(--muted); }
+.prose-doc blockquote {
+  border-inline-start: 3px solid var(--saffron);
+  padding: 0.25rem 1rem;
+  margin: 1.25rem 0;
+  color: var(--ink);
+  background: rgba(191, 128, 22, 0.08);
+  border-radius: 0 8px 8px 0;
+}
+.prose-doc code:not(pre code) {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.86em;
+  background: var(--panel-2);
+  border: 1px solid var(--hairline);
+  padding: 0.05rem 0.35rem;
+  border-radius: 5px;
+  color: #f4d39a;
+}
+.prose-doc pre {
+  direction: ltr;
+  text-align: left;
+  overflow-x: auto;
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+  margin: 1.25rem 0;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+.prose-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.92rem;
+  display: block;
+  overflow-x: auto;
+}
+.prose-doc th,
+.prose-doc td {
+  border-bottom: 1px solid var(--hairline);
+  padding: 0.55rem 0.75rem;
+  text-align: start;
+  vertical-align: top;
+}
+.prose-doc th { color: var(--ink); font-weight: 600; background: var(--panel-2); }
+.prose-doc hr { border: 0; border-top: 1px solid var(--hairline); margin: 2.5rem 0; }
+.prose-doc .katex-display { direction: ltr; overflow-x: auto; padding: 0.5rem 0; }
+.prose-doc .katex { color: var(--ink); }

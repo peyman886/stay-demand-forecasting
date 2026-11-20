@@ -1,0 +1,181 @@
+"""Step runner: executes pipeline steps and persists their artifacts.
+
+Steps communicate only through files in ``artifacts/`` so each one can be re-run on its own
+(e.g. re-render the report without re-training).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from collections.abc import Iterable
+from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
+
+import polars as pl
+
+from .analysis import EdaAnalyzer
+from .calibration import RemainingScaleCalibrator
+from .config import PROJECT_ROOT, Settings
+from .geo import CityNamer
+from .metrics import horizon_bucket, summarize
+from .pipeline import ForecastPipeline
+
+log = logging.getLogger(__name__)
+STEPS = ("eda", "backtest", "forecast", "export", "report")
+FINAL_MODEL = "lightgbm_calibrated"
+
+
+@dataclass(frozen=True)
+class ArtifactPaths:
+    root: Path
+    outputs: Path
+
+    @property
+    def cities(self) -> Path:
+        return self.root / "cities.parquet"
+
+    @property
+    def eda(self) -> Path:
+        return self.root / "eda"
+
+    @property
+    def backtest(self) -> Path:
+        return self.root / "backtest"
+
+    @property
+    def forecast(self) -> Path:
+        return self.root / "forecast"
+
+    @property
+    def results_csv(self) -> Path:
+        return self.outputs / "results.csv"
+
+    def ensure(self) -> None:
+        for p in (self.root, self.eda, self.backtest, self.forecast, self.outputs):
+            p.mkdir(parents=True, exist_ok=True)
+
+
+class Runner:
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.pipeline = ForecastPipeline(settings)
+        self.paths = ArtifactPaths(settings.paths.artifacts_dir, settings.paths.output_dir)
+        self.paths.ensure()
+
+    def run(self, steps: Iterable[str]) -> None:
+        wanted = set(steps)
+        for step in STEPS:
+            if step in wanted:
+                started = time.perf_counter()
+                log.info("── step %s", step)
+                getattr(self, step)()
+                log.info("── step %s done in %.1fs", step, time.perf_counter() - started)
+
+    @property
+    def calibration_path(self) -> Path:
+        return self.paths.backtest / "calibration.json"
+
+    # ------------------------------------------------------------------ shared inputs
+    @cached_property
+    def cities(self) -> pl.DataFrame:
+        p = self.pipeline
+        report = p.validate()
+        (self.paths.root / "validation.md").write_text(report.to_markdown(), encoding="utf-8")
+        report.raise_on_error()
+        last = p.cube.axis.index(p.settings.forecast.cutoff)
+        volume = p.cube.as_of(p.settings.forecast.cutoff).demand(range(last - 364, last + 1)).sum(1)
+        vol = pl.DataFrame({"city_code": p.cities["city_code"], "volume": volume})
+        enriched = CityNamer(PROJECT_ROOT / "configs" / "place_names_fa.yaml").enrich(p.cities, vol)
+        # keep cube order (sorted by city_code) for every downstream array
+        enriched = p.cities.select("city_code").join(enriched, on="city_code", how="left")
+        enriched.write_parquet(self.paths.cities)
+        return enriched
+
+    # ------------------------------------------------------------------ steps
+    def eda(self) -> None:
+        p = self.pipeline
+        tables = EdaAnalyzer(p.cube, self.cities, p.calendar_frame, p.settings.forecast.cutoff, p.target_month).run()
+        for name, frame in tables.as_dict().items():
+            frame.write_parquet(self.paths.eda / f"{name}.parquet")
+
+    def backtest(self) -> None:
+        result = self.pipeline.backtest()
+        preds = result.predictions.with_columns(h_bucket=horizon_bucket(pl.col("h")))
+
+        # scale calibration of R̂, fitted on tuning folds only (hold-out folds stay out-of-sample)
+        gbm = preds.filter(pl.col("model") == "lightgbm")
+        calibrator = RemainingScaleCalibrator().fit(gbm.filter(~pl.col("holdout")))
+        calibrator.save(self.calibration_path)
+        log.info("calibration factor %.2f (per tuning fold: %s)", calibrator.factor, calibrator.per_fold)
+        calibrated = gbm.with_columns(
+            model=pl.lit(FINAL_MODEL),
+            y_hat=pl.col("obs") + calibrator.factor * (pl.col("y_hat") - pl.col("obs")),
+        )
+        preds = pl.concat([preds, calibrated], how="vertical")
+        preds.write_parquet(self.paths.backtest / "predictions.parquet")
+
+        importance = [
+            m.feature_importance().with_columns(fold=pl.lit(fold))
+            for (fold, name), m in result.fitted.items()
+            if name == "lightgbm"
+        ]
+        pl.concat(importance).write_parquet(self.paths.backtest / "importance.parquet")
+
+        intervals = self.pipeline.backtest(self.pipeline.quantile_factories(), holdout_only=True)
+        intervals.predictions.write_parquet(self.paths.backtest / "intervals.parquet")
+
+        summary = summarize(preds, ["model", "holdout"], within=["holdout"]).sort("holdout", "wape")
+        (self.paths.backtest / "summary.json").write_text(
+            json.dumps(summary.to_dicts(), indent=2, default=str), encoding="utf-8"
+        )
+        log.info("backtest summary:\n%s", summary.select("model", "holdout", "wape", "bias"))
+
+    def forecast(self) -> None:
+        out, model = self.pipeline.forecast()
+        calibrator = RemainingScaleCalibrator.load(self.calibration_path)
+        if not self.calibration_path.exists():
+            log.warning("no calibration.json (run the backtest step first); using factor 1.0")
+        q_cols = sorted(c for c in out.columns if c.startswith("lightgbm_q"))
+        out = out.rename({"y_hat": "y_hat_raw"}).with_columns(
+            y_hat=pl.Series(calibrator.apply(out["obs"].to_numpy(), out["y_hat"].to_numpy()))
+        ).with_columns(  # keep the interval ordered around the calibrated point forecast
+            pl.min_horizontal(q_cols[0], "y_hat").alias(q_cols[0]),
+            pl.max_horizontal(q_cols[-1], "y_hat").alias(q_cols[-1]),
+        )
+        log.info("applied calibration factor %.2f", calibrator.factor)
+        out.write_parquet(self.paths.forecast / "forecast.parquet")
+        model.feature_importance().write_parquet(self.paths.forecast / "importance.parquet")
+        results = out.select(
+            pl.col("city_code").alias("cluster_code"),
+            pl.col("checkin").dt.strftime("%Y-%m-%d"),
+            pl.col("y_hat").round(2).alias("predicted_demand"),
+        ).sort("cluster_code", "checkin")
+        self._check_results(results)
+        results.write_csv(self.paths.results_csv)
+        log.info("wrote %s (%d rows, total %.0f)", self.paths.results_csv, results.height,
+                 results["predicted_demand"].sum())
+
+    def export(self) -> None:
+        from .reporting.dashboard import DashboardExporter
+
+        DashboardExporter(self.paths, self.settings).export(self.settings.paths.web_data_dir)
+
+    def report(self) -> None:
+        from .reporting.report import HtmlReportBuilder
+
+        HtmlReportBuilder(self.paths, self.settings).build(self.paths.outputs / "report.html")
+
+    # ------------------------------------------------------------------ checks
+    def _check_results(self, results: pl.DataFrame) -> None:
+        n_cities = self.pipeline.cities.height
+        n_days = self.pipeline.target_month.n_days
+        if results.height != n_cities * n_days:
+            raise ValueError(f"results.csv has {results.height} rows, expected {n_cities * n_days}")
+        if results["predicted_demand"].min() < 0 or results["predicted_demand"].null_count():
+            raise ValueError("results.csv contains negative or missing predictions")
+        dates = sorted(set(results["checkin"].to_list()))
+        if dates[0] != str(self.pipeline.target_month.start) or dates[-1] != str(self.pipeline.target_month.end):
+            raise ValueError("results.csv check-in range does not match the target month")

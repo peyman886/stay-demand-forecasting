@@ -1,0 +1,83 @@
+# Stay demand forecasting — Azar 1404
+
+Nowcasting search demand for every (city, check-in date) of **Azar 1404** (2025-11-22 → 2025-12-21)
+with data logged up to **Aban 30, 1404** (2025-11-21). Take-home assignment for the Pricing & Data Science
+team at Jabama.
+
+> The datasets and the assignment text are **not** in this repository (sharing them is prohibited).
+> Put `search_data.csv`, `evaluation.csv` and `cities.csv` in `data/raw/` (or pass `--data-dir`).
+
+## Results
+
+<!-- RESULTS:START -->
+_Filled in by the final run._
+<!-- RESULTS:END -->
+
+## The idea in one picture
+
+For a check-in date `t`, searches arrive 0–59 days in advance. Standing on Aban 30 (origin `τ`), part of the
+answer is already known:
+
+```
+y(c, t) = O(c, t, τ)            +  R(c, t, τ)
+          logged by Aban 30         still to come → the only thing we forecast
+          (= evaluation.csv)
+```
+
+For 1 Azar ~89 % of the demand is already on the books; for 30 Azar only ~9 %. This is the
+booking-curve / pickup structure from hotel revenue management (and chain-ladder / nowcasting elsewhere),
+so the model learns `R` from simulated *as-of snapshots* of the past.
+
+* **Model** — one global LightGBM over all cities and horizons, target `R / base` with weight `base` and
+  L1 loss, so the training loss *is* the WAPE numerator (WAPE is minimised by the conditional median).
+* **Baselines** — observed-only, seasonal naive, last-year × growth, additive and multiplicative pickup.
+* **Validation** — 12 monthly rolling-origin folds that replay "stand on the last day of month m−1, forecast
+  month m"; 9 tuning folds, 3 untouched hold-out folds (Azar 1403, Mehr 1404, Aban 1404).
+* **Leakage** — every feature is read through `AsOfView`, which raises on any read of searches logged after the
+  origin; a unit test proves features are invariant to arbitrary changes of future data.
+* **Aggregation** — forecasts are submitted per city (`cluster_code = city_code`, no `clusters.csv`);
+  information is shared across cities *inside* the model instead.
+
+## Quick start
+
+```bash
+uv sync                     # Python 3.12 env from uv.lock
+uv run sdf validate         # data assumptions
+uv run sdf all              # eda → backtest → forecast → export → report  (~30 min on a laptop CPU)
+uv run pytest               # unit tests incl. the leakage-invariance test
+```
+
+Outputs: `outputs/results.csv`, `outputs/report.html`, `outputs/report.pdf`.
+
+Dashboard (Next.js, static export) after `sdf all` has written `web/public/data/`:
+
+```bash
+cd web && pnpm install && pnpm dev     # http://localhost:3000
+```
+
+## Repository layout
+
+```
+configs/default.yaml        every parameter (cutoff, folds, LightGBM, seed)
+src/stay_demand_forecasting/
+  data.py                   CSV loading + DataValidator
+  calendar.py               Jalali months, Iranian official holidays
+  cube.py                   SearchCube [city × check-in × lead] + leakage-proof AsOfView
+  features.py               feature builders, SnapshotBuilder, LabelBuilder
+  models/                   Forecaster interface, baselines, LightGBM
+  backtest.py               folds, snapshot store, backtester
+  pipeline.py, runner.py    orchestration and artifacts
+  analysis.py, geo.py       EDA tables, approximate city names (display only)
+  reporting/                dashboard JSON, HTML/PDF report
+scripts/ablation.py         ablation study on tuning folds
+tests/                      unit tests
+web/                        dashboard + documentation site
+docs/guide/                 walkthrough of the method and code (Persian), rendered in the dashboard
+docs/process/               plan, decisions (ADR-lite), progress log, experiments
+```
+
+## Tooling
+
+uv (Python 3.12) · Polars · NumPy · LightGBM · python-holidays · Jinja2 + matplotlib (report) ·
+Next.js + ECharts + deck.gl/MapLibre (dashboard) · pytest · ruff.
+`requirements.txt` is exported from `uv.lock` for the assignment.

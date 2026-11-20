@@ -1,0 +1,137 @@
+# Persian display names for GeoNames places returned by reverse geocoding (display only).
+# City names in the dataset are anonymised codes; names are the *nearest* GeoNames town to the
+# given lat/long, so treat them as approximate.
+provinces:
+  987: {en: Tehran, fa: تهران}
+  149: {en: Mazandaran, fa: مازندران}
+  754: {en: Gilan, fa: گیلان}
+  490: {en: Hormozgan, fa: هرمزگان}
+  289: {en: Razavi Khorasan, fa: خراسان رضوی}
+  929: {en: Alborz, fa: البرز}
+  424: {en: Isfahan, fa: اصفهان}
+
+places:
+  Ab Bar: آب‌بر
+  Abu Musa: ابوموسی
+  Amlash: املش
+  Amol: آمل
+  Aran Bidgol: آران و بیدگل
+  Ardestan: اردستان
+  Arzu'iyeh: ارزوئیه
+  Astaneh-ye Ashrafiyeh: آستانه اشرفیه
+  Astara: آستارا
+  Azarshahr: آذرشهر
+  Babol: بابل
+  Babolsar: بابلسر
+  Bajestan: بجستان
+  Bandar 'Abbas: بندرعباس
+  Bandar-e Anzali: بندر انزلی
+  Bandar-e Khamir: بندر خمیر
+  Bandar-e Lengeh: بندر لنگه
+  Bardaskan: بردسکن
+  Bastak: بستک
+  Behshahr: بهشهر
+  Chadegan: چادگان
+  Chalus: چالوس
+  Chenaran: چناران
+  Damavand: دماوند
+  Daran: داران
+  Dargaz: درگز
+  Dehaqan: دهاقان
+  Delijan: دلیجان
+  Dorcheh Piaz: درچه
+  Dowlatabad: دولت‌آباد
+  Eshtehard: اشتهارد
+  Eslamshahr: اسلامشهر
+  Falavarjan: فلاورجان
+  Fareydunshahr: فریدون‌شهر
+  Fariman: فریمان
+  Fereydunkenar: فریدونکنار
+  Firuzeh: فیروزه
+  Firuzkuh: فیروزکوه
+  Fuman: فومن
+  Galugah: گلوگاه
+  Gavbandi: گاوبندی (پارسیان)
+  Golpayegan: گلپایگان
+  Gonabad: گناباد
+  Hashtgerd: هشتگرد
+  Hashtpar: هشتپر (تالش)
+  Isfahan: اصفهان
+  Jask: جاسک
+  Joghatay: جغتای
+  Juybar: جویبار
+  Kalat-e Naderi: کلات نادری
+  Karaj: کرج
+  Kashan: کاشان
+  Kashmar: کاشمر
+  Kelishad va Sudarjan: کلیشاد و سودرجان
+  Khomeyni Shahr: خمینی‌شهر
+  Khur: خور
+  Khvaf: خواف
+  Khvansar: خوانسار
+  Kish: کیش
+  Lahijan: لاهیجان
+  Langarud: لنگرود
+  Mahmudabad: محمودآباد
+  Malard: ملارد
+  Masal: ماسال
+  Mashhad: مشهد
+  Minab: میناب
+  Mobarakeh: مبارکه
+  Na'in: نائین
+  Najafabad: نجف‌آباد
+  Nashta Rud: نشتارود
+  Natanz: نطنز
+  Nazarabad: نظرآباد
+  Neka: نکا
+  Neqab: نقاب
+  Nishabur: نیشابور
+  Nowshahr: نوشهر
+  Nur: نور
+  Pa'in-e Bazar-e Rudbar: رودبار
+  Pakdasht: پاکدشت
+  Pishva: پیشوا
+  Pol-e Sefid: پل‌سفید (سوادکوه)
+  Qa'em Shahr: قائم‌شهر
+  Qahderijan: قهدریجان
+  Qarchak: قرچک
+  Qeshm: قشم
+  Quchan: قوچان
+  Ramsar: رامسر
+  Rasht: رشت
+  Rashtkhvar: رشتخوار
+  Rey: ری
+  Rezvanshahr: رضوانشهر
+  Robat Karim: رباط‌کریم
+  Rudan: رودان
+  Rudsar: رودسر
+  Sabzevar: سبزوار
+  Sarakhs: سرخس
+  Sardasht: سردشت
+  Sari: ساری
+  Semirom: سمیرم
+  Shaft: شفت
+  Shahin Shahr: شاهین‌شهر
+  Shahr-e Qods: شهر قدس
+  Shahrak: شهرک
+  Shahrak-e Bakharz: باخرز
+  Shahrak-e Emam Hasan-e Mojtaba: شهرک امام حسن مجتبی
+  Shahre Jadide Andisheh: شهر جدید اندیشه
+  Shahreza: شهرضا
+  Shahriar: شهریار
+  Sharifabad: شریف‌آباد
+  Siahkal: سیاهکل
+  Sisakht: سی‌سخت
+  Sowme`eh Sara: صومعه‌سرا
+  Surak: سورک
+  Tajrish: تجریش (شمیرانات)
+  Taybad: تایباد
+  Tehran: تهران
+  Tiran: تیران
+  Tonekabon: تنکابن
+  Torbat-e Heydariyeh: تربت حیدریه
+  Torbat-e Jam: تربت جام
+  Torqabeh: طرقبه
+  Varamin: ورامین
+  Zarrin Shahr: زرین‌شهر
+  "`Abbasabad": عباس‌آباد

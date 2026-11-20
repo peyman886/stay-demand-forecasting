@@ -1,0 +1,268 @@
+"""Loads the pipeline artifacts once and derives the presentation tables used by both the
+dashboard export and the HTML report (single source of truth for every published number)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, timedelta
+from functools import cached_property
+
+import numpy as np
+import polars as pl
+
+from ..calendar import JalaliMonth, to_jalali
+from ..config import Settings
+from ..metrics import summarize
+
+MODEL_LABELS = {
+    "observed_only": "Observed only (O)",
+    "seasonal_naive": "Seasonal naive",
+    "yoy_seasonal": "Same week last year × growth",
+    "additive_pickup": "Additive pickup",
+    "multiplicative_pickup": "Multiplicative pickup",
+    "lightgbm": "LightGBM (global)",
+    "lightgbm_calibrated": "LightGBM + calibration (final)",
+}
+FINAL = "lightgbm_calibrated"
+WEEKDAYS_FA = ("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
+
+
+def jalali_label(d: date) -> str:
+    y, m, day = to_jalali(d)
+    return f"{y}/{m:02d}/{day:02d}"
+
+
+@dataclass
+class ResultBundle:
+    """Read-only view over ``artifacts/`` with derived, presentation-ready tables."""
+
+    paths: object  # runner.ArtifactPaths (avoid import cycle)
+    settings: Settings
+
+    # ------------------------------------------------------------------ raw artifacts
+    def _eda(self, name: str) -> pl.DataFrame:
+        return pl.read_parquet(self.paths.eda / f"{name}.parquet")
+
+    @cached_property
+    def cities(self) -> pl.DataFrame:
+        return pl.read_parquet(self.paths.cities)
+
+    @cached_property
+    def predictions(self) -> pl.DataFrame:
+        return pl.read_parquet(self.paths.backtest / "predictions.parquet")
+
+    @cached_property
+    def intervals(self) -> pl.DataFrame:
+        return pl.read_parquet(self.paths.backtest / "intervals.parquet")
+
+    @cached_property
+    def forecast(self) -> pl.DataFrame:
+        return pl.read_parquet(self.paths.forecast / "forecast.parquet")
+
+    @cached_property
+    def importance(self) -> pl.DataFrame:
+        return pl.read_parquet(self.paths.backtest / "importance.parquet")
+
+    def eda(self, name: str) -> pl.DataFrame:
+        return self._eda(name)
+
+    @property
+    def target(self) -> JalaliMonth:
+        return JalaliMonth(*self.settings.forecast.target_month)
+
+    # ------------------------------------------------------------------ backtest tables
+    @cached_property
+    def leaderboard(self) -> pl.DataFrame:
+        """Model × {tuning, hold-out} WAPE and bias, sorted by hold-out WAPE."""
+        tab = summarize(self.predictions, ["model", "holdout"], within=["holdout"])
+        wide = tab.select("model", "holdout", "wape", "bias").pivot(on="holdout", index="model",
+                                                                    values=["wape", "bias"])
+        wide = wide.rename({c: c.replace("true", "holdout").replace("false", "tuning") for c in wide.columns})
+        return wide.with_columns(label=pl.col("model").replace_strict(MODEL_LABELS, default=pl.col("model"))).sort(
+            "wape_holdout"
+        )
+
+    @cached_property
+    def fold_table(self) -> pl.DataFrame:
+        return summarize(self.predictions, ["model", "fold", "fold_start", "holdout"], within=["model"]).sort(
+            "fold_start", "model"
+        )
+
+    @cached_property
+    def horizon_table(self) -> pl.DataFrame:
+        return summarize(self.predictions, ["model", "h_bucket"], within=["model"])
+
+    @cached_property
+    def horizon_curve(self) -> pl.DataFrame:
+        return summarize(self.predictions, ["model", "h"], within=["model"])
+
+    @cached_property
+    def tier_table(self) -> pl.DataFrame:
+        tiers = self.cities.sort("volume", descending=True).with_columns(
+            tier=pl.when(pl.int_range(pl.len()) < 10).then(pl.lit("top 10"))
+            .when(pl.int_range(pl.len()) < 50).then(pl.lit("11–50"))
+            .otherwise(pl.lit("51+"))
+        ).select("city_code", "tier")
+        return summarize(self.predictions.join(tiers, on="city_code"), ["model", "tier"], within=["model"])
+
+    @cached_property
+    def weekday_table(self) -> pl.DataFrame:
+        frame = self.predictions.with_columns(dow=(pl.col("checkin").dt.weekday() + 1) % 7)  # Sat=0
+        return summarize(frame, ["model", "dow"], within=["model"])
+
+    @cached_property
+    def importance_summary(self) -> pl.DataFrame:
+        return (
+            self.importance.group_by("feature").agg(share=pl.col("share").mean(), sd=pl.col("share").std())
+            .sort("share", descending=True)
+        )
+
+    @cached_property
+    def coverage(self) -> pl.DataFrame:
+        """Empirical coverage of the P10–P90 band on the hold-out folds (city × day level)."""
+        wide = self.intervals.pivot(on="model", index=["fold", "city_code", "checkin", "h", "y"], values="y_hat")
+        q_lo, q_hi = sorted(c for c in wide.columns if c.startswith("lightgbm_q"))
+        return wide.with_columns(inside=(pl.col("y") >= pl.col(q_lo)) & (pl.col("y") <= pl.col(q_hi))).group_by(
+            "fold"
+        ).agg(
+            coverage_cells=pl.col("inside").mean(),
+            coverage_volume=(pl.col("inside").cast(pl.Float64) * pl.col("y")).sum() / pl.col("y").sum(),
+        ).sort("fold")
+
+    @cached_property
+    def aggregation(self) -> pl.DataFrame:
+        """What WAPE would look like if the tail were pooled into province clusters (hold-out folds).
+
+        Keeps the top-K cities as their own cluster and merges the rest per province, for several K.
+        The drop in WAPE is mostly mechanical error cancellation, which is why we submit at city level.
+        """
+        preds = self.predictions.filter((pl.col("model") == FINAL) & pl.col("holdout"))
+        ranked = self.cities.sort("volume", descending=True).with_columns(rank=pl.int_range(pl.len()))
+        n = ranked.height
+        rows = []
+        for keep in (n, 100, 50, 20, 0):
+            mapping = ranked.with_columns(
+                cluster=pl.when(pl.col("rank") < keep).then(pl.col("city_code").cast(pl.String))
+                .otherwise(pl.lit("prov-") + pl.col("province_code").cast(pl.String))
+            ).select("city_code", "cluster")
+            agg = (
+                preds.join(mapping, on="city_code")
+                .group_by("fold", "cluster", "checkin").agg(pl.col("y").sum(), pl.col("y_hat").sum())
+            )
+            wape = float((agg["y_hat"] - agg["y"]).abs().sum() / agg["y"].sum())
+            rows.append({"keep_top": keep, "n_clusters": int(mapping["cluster"].n_unique()), "wape": wape})
+        return pl.DataFrame(rows)
+
+    # ------------------------------------------------------------------ forecast tables
+    @cached_property
+    def national_ratio_quantiles(self) -> pl.DataFrame:
+        """Spread of national daily actual / forecast in the backtest, by horizon bucket → honest band."""
+        nat = (
+            self.predictions.filter(pl.col("model") == FINAL)
+            .group_by("fold", "checkin", "h_bucket").agg(y=pl.col("y").sum(), y_hat=pl.col("y_hat").sum())
+            .with_columns(ratio=pl.col("y") / pl.col("y_hat"))
+        )
+        return nat.group_by("h_bucket").agg(
+            lo=pl.col("ratio").quantile(0.1), mid=pl.col("ratio").median(), hi=pl.col("ratio").quantile(0.9)
+        )
+
+    @cached_property
+    def daily_forecast(self) -> pl.DataFrame:
+        """National forecast per Azar day with last year's (same weekday) actuals and a backtest-based band."""
+        from ..metrics import horizon_bucket
+
+        f = self.forecast
+        q_cols = sorted(c for c in f.columns if c.startswith("lightgbm_q"))
+        nat = f.group_by("checkin", "h").agg(
+            *[pl.col(c).sum() for c in q_cols], obs=pl.col("obs").sum(), y_hat=pl.col("y_hat").sum()
+        ).sort("checkin")
+        nat = nat.with_columns(h_bucket=horizon_bucket(pl.col("h"))).join(
+            self.national_ratio_quantiles, on="h_bucket", how="left"
+        ).with_columns(
+            band_lo=pl.max_horizontal(pl.col("obs"), pl.col("y_hat") * pl.col("lo")),
+            band_hi=pl.col("y_hat") * pl.col("hi"),
+        )
+        daily = self.eda("daily").select("checkin", "y")
+        last_year = daily.rename({"y": "y_last_year", "checkin": "ly"}).with_columns(
+            checkin=pl.col("ly") + timedelta(days=364)
+        )
+        cal = self.eda("daily").select("checkin", "dow", "is_holiday", "is_off")
+        out = nat.join(last_year.select("checkin", "y_last_year", "ly"), on="checkin", how="left")
+        out = out.drop("dow", "is_holiday", "is_off", strict=False).join(cal, on="checkin", how="left")
+        return out.with_columns(
+            jalali=pl.col("checkin").map_elements(jalali_label, return_dtype=pl.String),
+            weekday_fa=pl.col("dow").map_elements(lambda d: WEEKDAYS_FA[int(d)], return_dtype=pl.String),
+        )
+
+    @cached_property
+    def city_forecast(self) -> pl.DataFrame:
+        f = self.forecast
+        q_cols = sorted(c for c in f.columns if c.startswith("lightgbm_q"))
+        totals = f.group_by("city_code").agg(
+            *[pl.col(c).sum() for c in q_cols], forecast=pl.col("y_hat").sum(), observed=pl.col("obs").sum()
+        )
+        summary = self.eda("cities").select(
+            "city_code", "azar_1403", "azar_1402", "aban_1404", "obs_azar_1403_at_cutoff", "volume_365"
+        )
+        return (
+            self.cities.join(totals, on="city_code").join(summary, on="city_code", how="left")
+            .with_columns(
+                yoy=pl.when(pl.col("azar_1403") >= 200).then(pl.col("forecast") / pl.col("azar_1403") - 1.0),
+                pace=pl.when(pl.col("obs_azar_1403_at_cutoff") >= 50).then(
+                    pl.col("observed") / pl.col("obs_azar_1403_at_cutoff") - 1.0
+                ),
+                share=pl.col("forecast") / pl.col("forecast").sum(),
+            )
+            .sort("forecast", descending=True)
+        )
+
+    @cached_property
+    def province_forecast(self) -> pl.DataFrame:
+        return (
+            self.city_forecast.group_by("province_code", "province_en", "province_fa")
+            .agg(forecast=pl.col("forecast").sum(), azar_1403=pl.col("azar_1403").sum(),
+                 observed=pl.col("observed").sum(), n=pl.len())
+            .with_columns(yoy=pl.col("forecast") / pl.col("azar_1403") - 1.0,
+                          share=pl.col("forecast") / pl.col("forecast").sum())
+            .sort("forecast", descending=True)
+        )
+
+    @cached_property
+    def kpis(self) -> dict[str, float]:
+        lb = self.leaderboard
+        gbm = lb.filter(pl.col("model") == FINAL).row(0, named=True)
+        baselines = lb.filter(~pl.col("model").str.starts_with("lightgbm"))
+        best_base = baselines.sort("wape_holdout").row(0, named=True)
+        azar_folds = self.fold_table.filter(pl.col("fold") == "Azar 1403")
+        azar_gbm = azar_folds.filter(pl.col("model") == FINAL)["wape"].item()
+        total = float(self.forecast["y_hat"].sum())
+        observed = float(self.forecast["obs"].sum())
+        last_year = float(self.eda("cities")["azar_1403"].sum())
+        return {
+            "forecast_total": total,
+            "observed_total": observed,
+            "observed_share": observed / total,
+            "azar_1403_total": last_year,
+            "yoy": total / last_year - 1.0,
+            "wape_holdout": float(gbm["wape_holdout"]),
+            "wape_tuning": float(gbm["wape_tuning"]),
+            "bias_holdout": float(gbm["bias_holdout"]),
+            "wape_azar_1403": float(azar_gbm),
+            "best_baseline": str(best_base["label"]),
+            "best_baseline_wape_holdout": float(best_base["wape_holdout"]),
+            "improvement_vs_best_baseline": 1.0 - float(gbm["wape_holdout"]) / float(best_base["wape_holdout"]),
+            "n_cities": int(self.cities.height),
+            "n_days": int(self.target.n_days),
+        }
+
+    @staticmethod
+    def to_records(frame: pl.DataFrame, digits: int = 4) -> list[dict]:
+        out = frame.with_columns(
+            [pl.col(c).round(digits) for c, t in frame.schema.items() if t in (pl.Float64, pl.Float32)]
+        ).with_columns([pl.col(c).cast(pl.String) for c, t in frame.schema.items() if t == pl.Date])
+        records = out.to_dicts()
+        for r in records:
+            for k, v in r.items():
+                if isinstance(v, float) and not np.isfinite(v):
+                    r[k] = None
+        return records

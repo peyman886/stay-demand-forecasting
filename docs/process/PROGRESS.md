@@ -1,0 +1,47 @@
+# Progress Log
+
+## Stage 1 — Understanding (done)
+
+* Read the assignment, job description and three deep-research reports (pickup framing, leakage
+  checklists, Iran calendar facts all agree; report-1 adds Jabama's post-war "shorter planning horizon"
+  evidence; report-2 adds the as-of snapshot recipe and Thursday-closure regime notes).
+* Hardware: Intel i7-9750H (6C/12T), 32 GB RAM, RTX 2080 Max-Q 8 GB (CUDA 12.9), ~700 GB free.
+* Tooling: uv 0.13.5 (Python 3.12.15), Node 24, pnpm 12, gh (authenticated), Docker 29.
+
+### Initial EDA numbers
+
+| Item | Value |
+|---|---|
+| `search_data.csv` rows | 3,298,564 (no duplicates) |
+| `evaluation.csv` rows | 65,411 (no overlap with search_data) |
+| Cities / provinces | 321 / 7 |
+| Lead range | 0 … 59 days (no post-check-in searches) |
+| Share of searches at lead ≤ 0 / ≤ 7 / ≤ 14 / ≤ 30 | 10.9 % / 57.7 % / 74.9 % / 92.0 % |
+| Observed share at cutoff — Azar 1402 / 1403 | 27.5 % / 29.8 % |
+| Observed Azar 1404 so far (O) | 2,686,508 |
+| Pace Azar 1404 vs 1403 at same cutoff | × 1.28 |
+| Top-10 / top-20 / top-50 city share (last 12 m) | 61 % / 78 % / 94 % |
+| Cities with no Azar-1404 searches yet | 82 (negligible history: 513 searches in 2 months) |
+
+Province codes (reverse-geocoded from lat/long, majority vote):
+149 Mazandaran, 754 Gilan, 490 Hormozgan, 987 Tehran, 289 Razavi Khorasan, 929 Alborz, 424 Isfahan.
+Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547 Hashtgerd, 2099 Kish.
+
+## Stage 2 — Skeleton and pipeline (done)
+
+* Package `stay_demand_forecasting` (src layout, uv), config in YAML, CLI `sdf`.
+* `DataValidator`: 15 checks, all pass (no duplicates, lead ∈ [0, 59], files disjoint, eval inside Azar).
+* `SearchCube` + `AsOfView`; 8 feature builders; `LabelBuilder`; `SnapshotStore`; `Backtester`.
+* Tests: 18 passing, incl. `test_snapshot_features_invariant_to_future_data`.
+* Snapshot store: 371 origins (every 2 days) → 3.69 M rows × 43 features in 11 s.
+
+## Stage 3 — First backtest (in progress)
+
+* First attempt (stride 2, 600 rounds, L1) was too slow: LightGBM L1 = 0.71 s/round on 3.4 M rows
+  (L2/Huber 0.17 s/round). L1's leaf renewal by weighted median dominates.
+* Tried XGBoost `reg:absoluteerror` on CUDA (RTX 2080): 0.37 s/round — ~2× faster but not worth a second
+  boosting library. Removed (see D-009).
+* New training config: origins every 3 days, drop rows with `base < 2` (30 % of rows, ~0 % of WAPE weight),
+  lr 0.08 × 350 rounds → ~1–2.5 min per fold.
+* Bug found: YoY baseline silently fell back to seasonal-naive in early folds because the last-year 28-day
+  window partly predates the data. Fixed by matching only days that exist one year back.

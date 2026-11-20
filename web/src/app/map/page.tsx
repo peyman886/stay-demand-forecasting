@@ -1,0 +1,42 @@
+import { DemandMapClient } from "@/components/DemandMapClient";
+import { loadCities, loadOverview } from "@/lib/data";
+import { compact, fa, signedPct } from "@/lib/format";
+
+export const metadata = { title: "نقشه‌ی تقاضا" };
+
+export default async function MapPage() {
+  const [{ cities }, o] = await Promise.all([loadCities(), loadOverview()]);
+  const slim = cities.map(({ daily: _daily, history: _history, ...c }) => c);
+  const growing = cities.filter((c) => (c.yoy ?? 0) > 0.3 && c.forecast > 20000).slice(0, 3);
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="max-w-3xl">
+        <h1 className="font-serif text-4xl font-bold text-ink">تقاضای آذر روی نقشه</h1>
+        <p className="mt-3 leading-8 text-ink-2">
+          هر ستون یکی از {fa(cities.length)} شهر است. شمال (مازندران و گیلان) بیشترین حجم را دارد و جزیره‌های جنوب در
+          آذر فصل اوجشان را شروع می‌کنند. رنگ نشان می‌دهد پیش‌بینی امسال نسبت به آذر پارسال چقدر تغییر کرده است.
+        </p>
+      </header>
+      <DemandMapClient cities={slim} />
+      <section className="grid gap-4 sm:grid-cols-3">
+        {o.provinces.slice(0, 3).map((p) => (
+          <div key={p.province_code} className="rounded-2xl border border-hairline bg-panel/60 p-4">
+            <div className="text-sm text-muted">{p.province_fa}</div>
+            <div className="mt-1 text-2xl font-bold text-ink">
+              <span className="num">{compact(p.forecast)}</span>
+            </div>
+            <div className="text-sm text-ink-2">
+              سهم <span className="num">{Math.round(p.share * 100)}%</span> · تغییر سالانه{" "}
+              <span className="num">{signedPct(p.yoy)}</span>
+            </div>
+          </div>
+        ))}
+      </section>
+      {growing.length ? (
+        <p className="text-sm text-muted">
+          بیشترین رشد در میان شهرهای بزرگ: {growing.map((c) => c.name_fa).join("، ")}.
+        </p>
+      ) : null}
+    </div>
+  );
+}

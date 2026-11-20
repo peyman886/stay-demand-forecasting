@@ -1,0 +1,55 @@
+# Default configuration. Paths are relative to the project root.
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  output_dir: outputs
+  artifacts_dir: artifacts
+  web_data_dir: web/public/data
+
+files:
+  searches: search_data.csv
+  evaluation: evaluation.csv
+  cities: cities.csv
+
+forecast:
+  cutoff: 2025-11-21        # Aban 30, 1404 — last observable log date
+  target_month: [1404, 9]   # Azar 1404 (Jalali year, month)
+  max_lead: 59              # longest lead time present in the logs (validated)
+  max_horizon: 31           # longest Jalali month
+
+features:
+  curve_window_days: 56     # completed check-ins used to estimate completion curves
+  curve_shrinkage: 300.0    # pseudo-count (searches) pulling city curves to province/national
+  growth_shrinkage: 2000.0  # pseudo-count pulling city YoY growth to national growth
+  use_city_category: false  # city_code as categorical feature (ablation)
+  base_statistic: mean      # city scale = mean | median of the last 28 completed check-ins
+
+backtest:
+  first_fold: [1403, 9]     # Azar 1403
+  last_fold: [1404, 8]      # Aban 1404
+  holdout_folds: ["Azar 1403", "Mehr 1404", "Aban 1404"]
+  first_train_origin: 2023-12-01
+  origin_stride_days: 3
+  train_window_days: null   # null = expanding window
+  min_train_base: 2.0       # drop rows of near-silent cities from training (weight < 2 ≈ 0 % of WAPE)
+  exclude_windows: []       # training rows whose origin or check-in falls inside are dropped (shocks)
+
+lightgbm:
+  num_boost_round: 350
+  params:
+    objective: l1
+    learning_rate: 0.08
+    num_leaves: 63
+    min_data_in_leaf: 200
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    lambda_l2: 1.0
+    max_bin: 255
+    num_threads: 12
+    verbose: -1
+
+intervals:
+  quantiles: [0.1, 0.9]
+

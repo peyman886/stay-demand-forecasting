@@ -1,0 +1,145 @@
+"""Builds the technical report: a standalone RTL HTML file (fonts and charts inlined) and a PDF.
+
+Persian prose and English technical terms are kept apart with ``dir``/``<bdi>`` so mixed text and
+tables never scramble; every number comes from :class:`ResultBundle`.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import shutil
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+import polars as pl
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from ..config import PROJECT_ROOT, Settings
+from . import charts
+from .results import FINAL, MODEL_LABELS, ResultBundle, jalali_label
+
+log = logging.getLogger(__name__)
+TEMPLATES = Path(__file__).parent / "templates"
+FONT_CANDIDATES = (
+    PROJECT_ROOT / "src" / "stay_demand_forecasting" / "reporting" / "assets" / "Vazirmatn-Variable.woff2",
+)
+BROWSERS = (
+    Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+    Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+    Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+)
+
+
+def pct(x: float | None, digits: int = 1) -> str:
+    return "—" if x is None else f"{x * 100:.{digits}f}%"
+
+
+def signed_pct(x: float | None, digits: int = 0) -> str:
+    return "—" if x is None else f"{x * 100:+.{digits}f}%"
+
+
+def big(x: float | None) -> str:
+    if x is None:
+        return "—"
+    if abs(x) >= 1e6:
+        return f"{x / 1e6:.2f}M"
+    if abs(x) >= 1e3:
+        return f"{x / 1e3:.1f}k"
+    return f"{x:.0f}"
+
+
+class HtmlReportBuilder:
+    def __init__(self, paths, settings: Settings) -> None:
+        self._b = ResultBundle(paths, settings)
+        self._settings = settings
+        env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
+        env.filters.update(pct=pct, signed_pct=signed_pct, big=big)
+        self._env = env
+
+    def build(self, out_html: Path) -> Path:
+        html = self._env.get_template("report.html.j2").render(**self._context())
+        out_html.write_text(html, encoding="utf-8")
+        log.info("report: %s", out_html)
+        pdf = self._to_pdf(out_html)
+        if pdf:
+            log.info("report: %s", pdf)
+        return out_html
+
+    # ------------------------------------------------------------------ context
+    def _context(self) -> dict:
+        b = self._b
+        lb = b.leaderboard
+        curve_models = [FINAL, "multiplicative_pickup", "additive_pickup", "yoy_seasonal"]
+        validation = (b.paths.root / "validation.md").read_text(encoding="utf-8")
+        return {
+            "generated": datetime.now().strftime("%Y-%m-%d"),
+            "cutoff": str(self._settings.forecast.cutoff),
+            "cutoff_jalali": jalali_label(self._settings.forecast.cutoff),
+            "target": b.target,
+            "k": b.kpis,
+            "font_face": self._font_face(),
+            "leaderboard": lb.to_dicts(),
+            "folds": b.fold_table.filter(pl.col("model").is_in([FINAL, "multiplicative_pickup", "yoy_seasonal"]))
+            .pivot(on="model", index=["fold", "fold_start", "holdout"], values="wape").sort("fold_start").to_dicts(),
+            "horizon": b.horizon_table.filter(pl.col("model").is_in(curve_models))
+            .pivot(on="model", index="h_bucket", values="wape").sort("h_bucket").to_dicts(),
+            "tiers": b.tier_table.filter(pl.col("model") == FINAL).to_dicts(),
+            "coverage": b.coverage.to_dicts(),
+            "aggregation": b.aggregation.to_dicts(),
+            "provinces": b.province_forecast.to_dicts(),
+            "top_cities": b.city_forecast.head(15).to_dicts(),
+            "importance": b.importance_summary.head(12).to_dicts(),
+            "validation_rows": [r.split("|")[1:4] for r in validation.splitlines()[2:]],
+            "labels": MODEL_LABELS,
+            "calibration": json.loads((b.paths.backtest / "calibration.json").read_text(encoding="utf-8")),
+            "charts": {
+                "pace": charts.pace_chart(b.eda("pace")),
+                "monthly": charts.monthly_chart(b.eda("monthly")),
+                "lead": charts.lead_chart(b.eda("lead_profile")),
+                "completion": charts.completion_heatmap(b.eda("completion")),
+                "weekday": charts.weekday_chart(b.eda("weekday")),
+                "concentration": charts.concentration_chart(b.eda("concentration")),
+                "activity": charts.log_activity_chart(b.eda("log_activity")),
+                "leaderboard": charts.leaderboard_chart(lb),
+                "folds": charts.fold_chart(b.fold_table, [FINAL, "multiplicative_pickup", "yoy_seasonal"],
+                                           MODEL_LABELS),
+                "horizon": charts.horizon_chart(b.horizon_curve, curve_models, MODEL_LABELS),
+                "importance": charts.importance_chart(b.importance_summary),
+                "forecast": charts.forecast_chart(b.daily_forecast),
+                "aggregation": charts.aggregation_chart(b.aggregation),
+            },
+        }
+
+    @staticmethod
+    def _font_face() -> str:
+        for path in FONT_CANDIDATES:
+            if path.exists():
+                data = base64.b64encode(path.read_bytes()).decode()
+                return (
+                    "@font-face{font-family:'Vazirmatn';src:url(data:font/woff2;base64,"
+                    f"{data}) format('woff2');font-weight:100 900;font-display:swap;}}"
+                )
+        return ""
+
+    @staticmethod
+    def _to_pdf(html: Path) -> Path | None:
+        browser = next((p for p in BROWSERS if p.exists()), None) or (
+            Path(found) if (found := shutil.which("msedge") or shutil.which("chrome")) else None
+        )
+        if browser is None:
+            log.warning("no Chromium browser found; skipping PDF export")
+            return None
+        pdf = html.with_suffix(".pdf")
+        cmd = [
+            str(browser), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+            "--virtual-time-budget=5000", f"--print-to-pdf={pdf}", html.resolve().as_uri(),
+        ]
+        try:
+            subprocess.run(cmd, check=True, capture_output=True, timeout=180)
+        except (subprocess.SubprocessError, OSError) as exc:
+            log.warning("PDF export failed: %s", exc)
+            return None
+        return pdf
