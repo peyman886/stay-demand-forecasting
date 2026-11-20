@@ -22,7 +22,7 @@ features:
   curve_window_days: 56     # completed check-ins used to estimate completion curves
   curve_shrinkage: 300.0    # pseudo-count (searches) pulling city curves to province/national
   growth_shrinkage: 2000.0  # pseudo-count pulling city YoY growth to national growth
-  use_city_category: false  # city_code as categorical feature (ablation)
+  use_city_category: true   # city id as a categorical feature (E3/E4: better on every tuning fold)
   base_statistic: mean      # city scale = mean | median of the last 28 completed check-ins
 
 backtest:
@@ -33,12 +33,15 @@ backtest:
   origin_stride_days: 3
   train_window_days: null   # null = expanding window
   min_train_base: 2.0       # drop rows of near-silent cities from training (weight < 2 ≈ 0 % of WAPE)
-  exclude_windows: []       # training rows whose origin or check-in falls inside are dropped (shocks)
+  exclude_windows:          # training rows whose origin or check-in falls inside are dropped (shocks)
+    - [2025-06-12, 2025-07-05]  # June-2025 war: airspace closure, exodus spike, reopening
 
 lightgbm:
   num_boost_round: 350
+  objectives: [l1, tweedie]  # one model per objective, equal-weight average (E4)
+  objective_params:
+    tweedie: {tweedie_variance_power: 1.3}
   params:
-    objective: l1
     learning_rate: 0.08
     num_leaves: 63
     min_data_in_leaf: 200

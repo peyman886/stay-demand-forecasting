@@ -85,12 +85,12 @@ training rows = snapshots whose labels are fully known at the origin (`t ≤ ori
 ## 8. Milestones
 
 1. [x] Read task + research, hardware check, initial EDA
-2. [ ] Package skeleton, config, calendar, data loading/validation, cube + as-of view (+ tests)
-3. [ ] Feature builders + label builder (+ leakage tests)
-4. [ ] Baselines + backtest harness + metrics → first WAPE table
-5. [ ] LightGBM + ablations (target, window, features) on tuning folds
-6. [ ] Hold-out evaluation, error analysis, leakage audit, iterate
-7. [ ] Final fit at 2025-11-21 → `results.csv` (+ intervals)
-8. [ ] Dashboard data export + Next.js dashboard + docs section
-9. [ ] HTML/PDF report, README, requirements.txt
-10. [ ] Private GitHub repo + push
+2. [x] Package skeleton, config, calendar, data loading/validation, cube + as-of view (+ tests)
+3. [x] Feature builders + label builder (+ leakage tests)
+4. [x] Baselines + backtest harness + metrics → first WAPE table
+5. [x] LightGBM + ablations (target, window, features) on tuning folds
+6. [x] Hold-out evaluation, error analysis, leakage audit, iterate
+7. [x] Final fit at 2025-11-21 → `results.csv` (+ intervals)
+8. [x] Dashboard data export + Next.js dashboard + docs section
+9. [x] HTML/PDF report, README, requirements.txt
+10. [x] Private GitHub repo + push

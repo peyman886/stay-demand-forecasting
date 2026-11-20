@@ -49,6 +49,27 @@ Each entry: context → decision → consequence. Newest last.
   origins are near-duplicates) and skip training rows of near-silent cities (`base < 2`).
 * **Consequence:** one boosting library, ~20 min full backtest on a laptop CPU, GPU not required.
 
+## D-010 — Equal-weight L1 + Tweedie ensemble, city id categorical
+* **Context:** E3/E4 ablation on 5 tuning folds (see EXPERIMENTS.md).
+* **Decision:** average one L1 and one Tweedie (p = 1.3) LightGBM; add `city_id` as categorical.
+* **Consequence:** best on normal months (16.1 % vs 17.5 % default on 4 non-war folds), lowest worst fold;
+  no ensemble weights are fitted, so nothing extra can overfit the validation folds.
+
+## D-011 — Exclude the June-2025 war window from training
+* **Context:** the Tir-1404 fold (origin mid-war) was the single worst fold for every method.
+* **Decision:** drop training rows whose origin or check-in is in 2025-06-12 … 2025-07-05.
+* **Consequence:** Tir fold 62 % → 34 %; neutral elsewhere. Uses only facts known before the cutoff.
+
+## D-012 — Calibrate R̂ with the median per-fold optimal scale (tuning folds only)
+* **Context:** consistent mild under-forecast in a market growing ~30 % per year.
+* **Decision:** `ŷ = O + k·R̂`, `k` = median over tuning folds of the WAPE-optimal factor.
+* **Consequence:** hold-out stays out-of-sample; reported tuning numbers for the calibrated model are in-sample.
+
 ## D-008 — No Docker
 * **Context:** pure Python pipeline + static web export; no services, no database.
 * **Decision:** skip Docker; `uv sync` reproduces the environment exactly.
+
+## D-013 — Conformal intervals instead of quantile models
+* **Context:** quantile LightGBM bands covered only 58–63 % (nominal 80 %) on hold-out folds.
+* **Decision:** Mondrian split-conformal band from out-of-sample backtest residuals (horizon × city size).
+* **Consequence:** ~80 % coverage measured leave-one-fold-out; two models fewer; ~20 min faster runs.

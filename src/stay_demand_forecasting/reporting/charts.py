@@ -86,7 +86,8 @@ def monthly_chart(monthly: pl.DataFrame) -> str:
     x = np.arange(m.height)
     colors = [POMEGRANATE if name.startswith("Azar") else LAPIS for name in m["jalali_month"]]
     ax.bar(x, m["y_per_day"], color=colors, width=0.72)
-    ax.set_xticks(x, [n.replace(" 14", "\n14") for n in m["jalali_month"]], fontsize=7)
+    short = [f"{n.split()[0][:3]} {n.split()[1][2:]}" for n in m["jalali_month"]]
+    ax.set_xticks(x, short, fontsize=7, rotation=60, ha="right")
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
     ax.set_ylabel("searches per check-in day")
     ax.set_title("Seasonality by Jalali check-in month (Azar highlighted)")
@@ -97,11 +98,11 @@ def monthly_chart(monthly: pl.DataFrame) -> str:
 def lead_chart(lead: pl.DataFrame) -> str:
     fig, ax = plt.subplots(figsize=(7.2, 2.8))
     ax.bar(lead["lead"], lead["share_last_365"], color=LAPIS, width=0.8)
-    for k in (1, 7, 14, 30):
+    top = float(lead["share_last_365"].max())
+    for k, y in ((7, 0.95), (14, 0.62), (30, 0.95)):
         cum = float(lead.filter(pl.col("lead") == k - 1)["cum_last_365"][0])
         ax.axvline(k - 0.5, color=MUTED, lw=0.8)
-        ax.text(k - 0.3, ax.get_ylim()[1] * 0.92 if k > 1 else 0.1, f"{cum:.0%} logged\nwithin {k - 1}d",
-                fontsize=7.5, color=INK2, va="top")
+        ax.text(k + 0.4, top * y, f"{cum:.0%} arrive in\nthe last {k} days", fontsize=7.5, color=INK2, va="top")
     ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     ax.set_xlabel("lead time = check-in − search date (days)")
     ax.set_ylabel("share of searches")
@@ -192,11 +193,13 @@ def fold_chart(folds: pl.DataFrame, models: list[str], labels: dict[str, str]) -
         f = order.join(folds.filter(pl.col("model") == model), on=["fold", "fold_start"], how="left")
         ax.plot(x, f["wape"], color=color, lw=2, marker="o", ms=4.5, label=labels.get(model, model),
                 markeredgecolor=SURFACE, markeredgewidth=1)
-    hold = order.join(folds.select("fold", "holdout").unique(), on="fold")["holdout"].to_list()
+    holdout = dict(folds.select("fold", "holdout").unique().iter_rows())
+    hold = [holdout[f] for f in order["fold"]]
     for i, h in enumerate(hold):
         if h:
             ax.axvspan(i - 0.4, i + 0.4, color=SAFFRON, alpha=0.12, lw=0)
-    ax.set_xticks(x, [f.replace(" 14", "\n14") for f in order["fold"]], fontsize=7)
+    ax.set_xticks(x, [f"{f.split()[0][:3]} {f.split()[1][2:]}" for f in order["fold"]], fontsize=7.5, rotation=40,
+                  ha="right")
     ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     ax.set_title("WAPE per backtest fold (shaded = hold-out)")
     ax.legend(loc="upper left", ncol=3)
@@ -240,9 +243,9 @@ def forecast_chart(daily: pl.DataFrame) -> str:
     ax.set_xlabel("Azar 1404 day (1 Azar = Sat 22 Nov 2025)")
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
     ax.set_title("National demand forecast per check-in day")
-    ax.legend(loc="upper left", ncol=2, fontsize=7.8)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=2, fontsize=7.8)
     ax.grid(axis="x", visible=False)
-    ax.set_ylim(0, float(max(d["band_hi"].max(), d["y_hat"].max())) * 1.25)
+    ax.set_ylim(0, float(max(d["band_hi"].max(), d["y_hat"].max())) * 1.08)
     return _svg(fig)
 
 
@@ -254,7 +257,28 @@ def aggregation_chart(agg: pl.DataFrame) -> str:
         ax.annotate(f"{r['wape']:.1%}", (r["n_clusters"], r["wape"]), xytext=(0, 7), textcoords="offset points",
                     ha="center", fontsize=7.5, color=INK)
     ax.set_xscale("log")
-    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=1))
     ax.set_xlabel("number of output units (log)")
     ax.set_title("WAPE falls mechanically when outputs are pooled")
+    return _svg(fig)
+
+
+def holdout_daily_chart(preds: pl.DataFrame, fold: str, model: str) -> str:
+    """National actual vs forecast for one hold-out month (forecast made on the last day of the previous month)."""
+    d = (
+        preds.filter((pl.col("fold") == fold) & (pl.col("model") == model))
+        .group_by("checkin").agg(pl.col("y").sum(), pl.col("y_hat").sum(), pl.col("obs").sum())
+        .sort("checkin")
+    )
+    x = np.arange(d.height)
+    fig, ax = plt.subplots(figsize=(7.4, 3.0))
+    ax.bar(x, d["y"], color=LAPIS, width=0.72, label="actual")
+    ax.plot(x, d["y_hat"], color=POMEGRANATE, lw=2, marker="o", ms=3.5, label="forecast made on the cutoff",
+            markeredgecolor=SURFACE, markeredgewidth=0.8)
+    week = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    ax.set_xticks(x, [f"{c.day}\n{week[c.weekday()]}" for c in d["checkin"].to_list()], fontsize=7)
+    ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
+    ax.set_title(f"Hold-out {fold}: national demand per check-in day")
+    ax.legend(loc="upper left")
+    ax.grid(axis="x", visible=False)
     return _svg(fig)

@@ -6,7 +6,9 @@ export const metadata = { title: "نقشه‌ی تقاضا" };
 
 export default async function MapPage() {
   const [{ cities }, o] = await Promise.all([loadCities(), loadOverview()]);
-  const slim = cities.map(({ daily: _daily, history: _history, ...c }) => c);
+  // the map only needs the summary fields; drop the per-day arrays from the payload
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const slim = cities.map(({ daily, history, ...c }) => c);
   const growing = cities.filter((c) => (c.yoy ?? 0) > 0.3 && c.forecast > 20000).slice(0, 3);
   return (
     <div className="flex flex-col gap-6">

@@ -170,15 +170,10 @@ class ForecastPipeline:
             "lightgbm": self.main_model,
         }
 
-    def quantile_factories(self) -> dict[str, ModelFactory]:
-        return {
-            f"lightgbm_q{round(q * 100):02d}": (lambda q=q: self.lightgbm(f"lightgbm_q{round(q * 100):02d}",
-                                                                          objective="quantile", alpha=q))
-            for q in self.settings.quantiles
-        }
-
     # ------------------------------------------------------------------ steps
-    def backtest(self, factories: dict[str, ModelFactory] | None = None, holdout_only: bool = False) -> BacktestResult:
+    def backtest(
+        self, factories: dict[str, ModelFactory] | None = None, holdout_only: bool = False
+    ) -> BacktestResult:
         folds = [f for f in self.folds if f.holdout] if holdout_only else self.folds
         bt = self.settings.backtest
         return Backtester(
@@ -186,7 +181,7 @@ class ForecastPipeline:
         ).run()
 
     def forecast(self) -> tuple[pl.DataFrame, Forecaster]:
-        """Fit on every label known at the cutoff and predict the target month (with intervals)."""
+        """Fit on every label known at the cutoff and predict every city and day of the target month."""
         cutoff, bt = self.settings.forecast.cutoff, self.settings.backtest
         train = self.store.training_rows(cutoff, bt.train_window_days, bt.min_train_base)
         test = self.store.origin_rows(cutoff, self.target_month.end)
@@ -194,6 +189,4 @@ class ForecastPipeline:
         out = test.select("city_code", "checkin", "h", "obs", "base").with_columns(
             y_hat=pl.Series(main.predict(test))
         )
-        for name, factory in self.quantile_factories().items():
-            out = out.with_columns(pl.Series(name, factory().fit(train).predict(test)))
         return out, main

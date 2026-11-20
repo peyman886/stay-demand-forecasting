@@ -17,7 +17,7 @@ from pathlib import Path
 import polars as pl
 
 from .analysis import EdaAnalyzer
-from .calibration import RemainingScaleCalibrator
+from .calibration import ConformalIntervals, RemainingScaleCalibrator
 from .config import PROJECT_ROOT, Settings
 from .geo import CityNamer
 from .metrics import horizon_bucket, summarize
@@ -78,6 +78,10 @@ class Runner:
     def calibration_path(self) -> Path:
         return self.paths.backtest / "calibration.json"
 
+    @property
+    def interval_calibration_path(self) -> Path:
+        return self.paths.backtest / "interval_calibration.json"
+
     # ------------------------------------------------------------------ shared inputs
     @cached_property
     def cities(self) -> pl.DataFrame:
@@ -103,6 +107,14 @@ class Runner:
 
     def backtest(self) -> None:
         result = self.pipeline.backtest()
+        store = self.pipeline.store.frame
+        stats = {
+            "rows": store.height,
+            "origins": store["origin"].n_unique(),
+            "features": len(self.pipeline.snapshot_builder.model_features),
+            "stride": self.settings.backtest.origin_stride_days,
+        }
+        (self.paths.backtest / "snapshot_stats.json").write_text(json.dumps(stats), encoding="utf-8")
         preds = result.predictions.with_columns(h_bucket=horizon_bucket(pl.col("h")))
 
         # scale calibration of R̂, fitted on tuning folds only (hold-out folds stay out-of-sample)
@@ -124,8 +136,7 @@ class Runner:
         ]
         pl.concat(importance).write_parquet(self.paths.backtest / "importance.parquet")
 
-        intervals = self.pipeline.backtest(self.pipeline.quantile_factories(), holdout_only=True)
-        intervals.predictions.write_parquet(self.paths.backtest / "intervals.parquet")
+        self.calibrate_intervals(preds)
 
         summary = summarize(preds, ["model", "holdout"], within=["holdout"]).sort("holdout", "wape")
         (self.paths.backtest / "summary.json").write_text(
@@ -133,20 +144,31 @@ class Runner:
         )
         log.info("backtest summary:\n%s", summary.select("model", "holdout", "wape", "bias"))
 
+    def calibrate_intervals(self, preds: pl.DataFrame) -> ConformalIntervals:
+        """Conformal P10–P90 band from the final model's out-of-sample backtest residuals."""
+        lo_q, hi_q = self.settings.quantiles
+        rows = preds.filter(pl.col("model") == FINAL_MODEL)
+        holdout = sorted(rows.filter(pl.col("holdout"))["fold"].unique().to_list())
+        intervals = ConformalIntervals(lo_q, hi_q).fit(rows, evaluate=holdout)
+        intervals.save(self.interval_calibration_path)
+        log.info("conformal band, leave-one-fold-out coverage: %s",
+                 [(r["fold"], round(r["coverage_cells"], 3), round(r["coverage_volume"], 3)) for r in intervals.report])
+        return intervals
+
     def forecast(self) -> None:
         out, model = self.pipeline.forecast()
         calibrator = RemainingScaleCalibrator.load(self.calibration_path)
         if not self.calibration_path.exists():
             log.warning("no calibration.json (run the backtest step first); using factor 1.0")
-        q_cols = sorted(c for c in out.columns if c.startswith("lightgbm_q"))
         out = out.rename({"y_hat": "y_hat_raw"}).with_columns(
             y_hat=pl.Series(calibrator.apply(out["obs"].to_numpy(), out["y_hat"].to_numpy()))
-        ).with_columns(  # keep the interval ordered around the calibrated point forecast
-            pl.min_horizontal(q_cols[0], "y_hat").alias(q_cols[0]),
-            pl.max_horizontal(q_cols[-1], "y_hat").alias(q_cols[-1]),
         )
-        log.info("applied calibration factor %.2f", calibrator.factor)
+        band = ConformalIntervals.load(self.interval_calibration_path)
+        lo, hi = band.band(*(out[c].to_numpy().astype(float) for c in ("h", "base", "obs", "y_hat")))
+        out = out.with_columns(p10=pl.Series(lo), p90=pl.Series(hi))
+        log.info("applied calibration factor %.2f and the conformal P10–P90 band", calibrator.factor)
         out.write_parquet(self.paths.forecast / "forecast.parquet")
+        self._baseline_forecasts().write_parquet(self.paths.forecast / "baselines.parquet")
         model.feature_importance().write_parquet(self.paths.forecast / "importance.parquet")
         results = out.select(
             pl.col("city_code").alias("cluster_code"),
@@ -167,6 +189,17 @@ class Runner:
         from .reporting.report import HtmlReportBuilder
 
         HtmlReportBuilder(self.paths, self.settings).build(self.paths.outputs / "report.html")
+
+    def _baseline_forecasts(self) -> pl.DataFrame:
+        """National daily forecasts of the (fit-free) benchmark methods at the real cutoff, for triangulation."""
+        p = self.pipeline
+        rows = p.store.origin_rows(self.settings.forecast.cutoff, p.target_month.end)
+        preds = {
+            name: pl.Series(name, factory().predict(rows))
+            for name, factory in p.model_factories().items()
+            if name != "lightgbm"
+        }
+        return rows.select("checkin").with_columns(**preds).group_by("checkin").agg(pl.all().sum()).sort("checkin")
 
     # ------------------------------------------------------------------ checks
     def _check_results(self, results: pl.DataFrame) -> None:

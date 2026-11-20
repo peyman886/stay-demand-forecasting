@@ -189,7 +189,9 @@ class EdaAnalyzer:
                 d = start + timedelta(days=t - lead)
                 acc[d] = acc.get(d, 0.0) + counts[t, lead]
         frame = pl.DataFrame({"log_date": list(acc), "searches": list(acc.values())}).sort("log_date")
-        frame = frame.filter(pl.col("log_date") >= start)  # earlier log days only cover part of the window
+        # a log day is complete only if every check-in it can target (lead 0…max) is in the data
+        last_complete = self._cutoff - timedelta(days=self._cube.max_lead)
+        frame = frame.filter(pl.col("log_date").is_between(start, last_complete))
         return frame.with_columns(
             ratio=pl.col("searches") / pl.col("searches").rolling_median(29, center=True, min_samples=10)
         ).with_columns(anomaly=(pl.col("ratio") > 1.8) | (pl.col("ratio") < 0.55))

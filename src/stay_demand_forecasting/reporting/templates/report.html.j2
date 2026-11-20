@@ -34,11 +34,11 @@ code{font-family:'Cascadia Code',Consolas,monospace;font-size:.85em;background:v
 .kpi .v{font-size:1.7rem;font-weight:800;direction:ltr;unicode-bidi:isolate;display:block;text-align:right;line-height:1.3}
 .kpi .l{font-size:.82rem;color:var(--muted);line-height:1.6}
 .kpi.t .v{color:var(--turquoise)} .kpi.p .v{color:var(--pomegranate)} .kpi.l2 .v{color:var(--lapis)} .kpi.s .v{color:var(--saffron)}
-figure{margin:1.2rem 0 1.6rem;break-inside:avoid}
+figure{margin:1.2rem 0 1.6rem;break-inside:avoid;direction:ltr}
 figure svg{width:100%;height:auto;display:block}
-figcaption{font-size:.84rem;color:var(--muted);margin-top:.3rem}
+figcaption{font-size:.84rem;color:var(--muted);margin-top:.3rem;direction:rtl;text-align:right}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;align-items:start}
-table{width:100%;border-collapse:collapse;margin:.8rem 0 1.4rem;font-size:.9rem;break-inside:avoid}
+table{width:100%;border-collapse:collapse;margin:.8rem 0 1.4rem;font-size:.9rem}
 th,td{padding:.45rem .6rem;border-bottom:1px solid var(--hair);text-align:right;vertical-align:top}
 th{font-weight:700;color:var(--ink);background:var(--wash);font-size:.84rem}
 td.n,th.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -50,10 +50,11 @@ tr.hi td{background:rgba(214,58,82,.07);font-weight:600}
 .tag{display:inline-block;font-size:.75rem;padding:0 .45rem;border-radius:999px;background:var(--wash);color:var(--ink-2)}
 .tag.h{background:rgba(184,120,15,.14);color:#6e4805}
 .small{font-size:.86rem}
+pre.cmd{direction:ltr;text-align:left;background:#1c2140;color:#eef0f8;padding:.9rem 1rem;border-radius:8px;font-family:"Cascadia Code",Consolas,monospace;font-size:.82rem;line-height:1.7;white-space:pre-wrap}
 footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid var(--hair);padding-top:1rem}
 @media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.page{padding:28px 16px}}
 @page{size:A4;margin:14mm 12mm}
-@media print{body{font-size:12.5px}.page{padding:0;max-width:none}h2{break-after:avoid}figure,table{break-inside:avoid}.pb{break-before:page}}
+@media print{body{font-size:12.5px}.page{padding:0;max-width:none}h2,h3{break-after:avoid}figure{break-inside:avoid}tr{break-inside:avoid}thead{display:table-header-group}}
 </style>
 </head>
 <body>
@@ -79,10 +80,11 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
   <h2><span class="n">۱</span>خلاصه‌ی مدیریتی</h2>
   <ul>
     <li><strong>قاب مسئله:</strong> تقاضای هر (شهر، تاریخ ورود) = آنچه تا ۳۰ آبان ثبت شده (<bdi>O</bdi>، معلوم از <code>evaluation.csv</code>) + آنچه هنوز نیامده (<bdi>R</bdi>). فقط R را پیش‌بینی می‌کنیم؛ این همان <bdi>pickup / booking-curve nowcasting</bdi> در <bdi>revenue management</bdi> است.</li>
-    <li><strong>مدل:</strong> یک <bdi>LightGBM</bdi> سراسری روی «عکس‌های as-of» از گذشته؛ هدف <bdi>R / base</bdi> با وزن <bdi>base</bdi> و تابع زیان <bdi>L1</bdi>، که دقیقاً همان صورت کسر WAPE را کمینه می‌کند.</li>
+    <li><strong>مدل:</strong> میانگین دو <bdi>LightGBM</bdi> سراسری (زیان <bdi>L1</bdi> و <bdi>Tweedie</bdi>) روی «عکس‌های as-of» از گذشته؛ هدف <bdi>R / base</bdi> با وزن <bdi>base</bdi>، که برای L1 دقیقاً همان صورت کسر WAPE است. سپس یک ضریب کالیبراسیون <bdi class="num">k = {{ calibration.factor }}</bdi> روی R̂ که فقط از foldهای tuning آمده. بازه‌ی جنگ خرداد ۱۴۰۴ از داده‌ی آموزش کنار گذاشته شده است.</li>
     <li><strong>ارزیابی:</strong> ۱۲ fold ماهانه که موقعیت واقعی («آخرین روز ماه قبل بایست، کل ماه بعد را پیش‌بینی کن») را تکرار می‌کنند. همه‌ی تصمیم‌ها روی ۹ fold tuning گرفته شد و سه fold <bdi>hold-out</bdi> (آذر ۱۴۰۳، مهر ۱۴۰۴، آبان ۱۴۰۴) دست‌نخورده ماند.</li>
     <li><strong>نتیجه:</strong> WAPE روی hold-out برابر <bdi class="num">{{ k.wape_holdout | pct }}</bdi> (روی آذر ۱۴۰۳ به‌تنهایی <bdi class="num">{{ k.wape_azar_1403 | pct }}</bdi>) و bias کل <bdi class="num">{{ k.bias_holdout | signed_pct(1) }}</bdi>.</li>
-    <li><strong>پیش‌بینی:</strong> حدود <bdi class="num">{{ k.forecast_total | big }}</bdi> جست‌وجو برای آذر ۱۴۰۴؛ <bdi class="num">{{ k.observed_share | pct(0) }}</bdi> آن تا ۳۰ آبان ثبت شده است.</li>
+    <li><strong>پیش‌بینی:</strong> حدود <bdi class="num">{{ k.forecast_total | big }}</bdi> جست‌وجو برای آذر ۱۴۰۴؛ <bdi class="num">{{ k.observed_share | pct(0) }}</bdi> آن تا ۳۰ آبان ثبت شده است. روش‌های کلاسیک در همان cutoff بین <bdi class="num">{{ tri_min | big }}</bdi> و <bdi class="num">{{ tri_max | big }}</bdi> می‌دهند؛ مدل نهایی محتاط‌ترین است و کمترین bias را در backtest داشته است.</li>
+    <li><strong>عدم‌قطعیت:</strong> بازه‌ی P10–P90 هر شهر و روز به روش <bdi>conformal</bdi> از خطاهای واقعی backtest ساخته شده و پوشش آن روی foldهای hold-out (با کنار گذاشتن هر بار یک fold) حدود ۸۰٪ است.</li>
     <li><strong>سطح تجمیع:</strong> خروجی در سطح شهر است (<bdi>cluster_code = city_code</bdi>)؛ اشتراک اطلاعات بین شهرها داخل مدل انجام می‌شود، نه با تجمیع خروجی.</li>
     <li><strong>نشت داده:</strong> همه‌ی ویژگی‌ها از یک <bdi>AsOfView</bdi> خوانده می‌شوند که خواندن جست‌وجوهای بعد از origin را با خطا متوقف می‌کند؛ یک تست واحد ثابت می‌کند تغییر داده‌ی آینده هیچ ویژگی‌ای را تغییر نمی‌دهد.</li>
   </ul>
@@ -96,7 +98,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
   <div class="callout"><p><strong>قید دامنه‌ای:</strong> پیش‌بینی هیچ‌وقت کمتر از O نیست (<bdi>ŷ ≥ O</bdi>)؛ این قید در کلاس پایه‌ی همه‌ی مدل‌ها اعمال شده است.</p></div>
 </section>
 
-<section class="pb">
+<section>
   <h2><span class="n">۳</span>داده و یافته‌های EDA</h2>
   <h3>کیفیت داده</h3>
   <table>
@@ -115,14 +117,14 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
     <figure>{{ charts.weekday | safe }}<figcaption>ورود پنجشنبه حدود ۱٫۵ برابر میانگین است.</figcaption></figure>
     <figure>{{ charts.concentration | safe }}<figcaption>تمرکز: ۱۰ شهر اول ~۶۱٪ و ۵۰ شهر اول ~۹۴٪ حجم.</figcaption></figure>
   </div>
-  <figure>{{ charts.activity | safe }}<figcaption>شوک‌ها روی محور تاریخ لاگ: افت ۲۳ خرداد و جهش ۲۵–۲۷ خرداد ۱۴۰۴ (جنگ و موج خروج از تهران) و افت ۱۵ شهریور (شبیه قطعی لاگ).</figcaption></figure>
+  <figure>{{ charts.activity | safe }}<figcaption>شوک‌ها روی محور تاریخ لاگ: افت ۲۳ خرداد و جهش ۲۵–۲۷ خرداد ۱۴۰۴ (جنگ و موج خروج از تهران) و افت ۱۵ شهریور (شبیه قطعی لاگ). فقط روزهایی آمده‌اند که همه‌ی check-inهای ۰ تا ۵۹ روز بعدشان در داده هست.</figcaption></figure>
   <h3>تقویم</h3>
   <p>تعطیلات رسمی از تقویم رسمی ایران (<bdi>python-holidays, IR</bdi>) گرفته شد. تنها تعطیل رسمی آذر ۱۴۰۴ <strong>دوشنبه ۳ آذر</strong> (شهادت حضرت فاطمه) است که با جمعه‌ی ۳۰ آبان، شنبه و یکشنبه را بین‌التعطیل می‌کند؛ همین مناسبت در ۱۴۰۳ پنجشنبه ۱۵ آذر و در ۱۴۰۲ یکشنبه ۲۶ آذر بود. شب یلدا (۳۰ آذر) در ۱۴۰۴ یکشنبه است. تعطیلی‌های اضطراری آلودگی و انرژی در ۳۰ آبان معلوم نبودند و عمداً ویژگی نشدند.</p>
 </section>
 
-<section class="pb">
+<section>
   <h2><span class="n">۴</span>پیش‌پردازش و مهندسی ویژگی</h2>
-  <p>دو فایل جست‌وجو در یک مکعب عددی <bdi>counts[city, checkin, lead]</bdi> (<bdi class="num">321 × 782 × 60</bdi>) ریخته می‌شوند و جمع تجمعی از انتهای محور lead از قبل حساب می‌شود؛ هر ویژگی یک lookup روی این آرایه است. برای هر origin گذشته (هر دو روز، از آذر ۱۴۰۲) و هر افق ۱ تا ۳۱، یک سطر آموزشی ساخته می‌شود (~۳٫۷ میلیون سطر).</p>
+  <p>دو فایل جست‌وجو در یک مکعب عددی <bdi>counts[city, checkin, lead]</bdi> (<bdi class="num">321 × 782 × 60</bdi>) ریخته می‌شوند و جمع تجمعی از انتهای محور lead از قبل حساب می‌شود؛ هر ویژگی یک lookup روی این آرایه است. برای هر origin گذشته (هر {{ stats.stride }} روز از آذر ۱۴۰۲، به‌علاوه‌ی آخر هر ماه) و هر افق ۱ تا ۳۱، یک سطر ساخته می‌شود: <bdi class="num">{{ "{:,}".format(stats.rows) }}</bdi> سطر از <bdi class="num">{{ stats.origins }}</bdi> origin با <bdi class="num">{{ stats.features }}</bdi> ویژگی.</p>
   <table>
     <thead><tr><th>گروه ویژگی</th><th>نمونه‌ها</th><th>چرا</th></tr></thead>
     <tbody>
@@ -133,7 +135,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
       <tr><td>فصلی و سال قبل</td><td><bdi>season_ratio, obs_ly, growth_city, pace_nat</bdi></td><td>شکل فصلی پارسال روی سطح امسال؛ pace سال‌به‌سال</td></tr>
       <tr><td>بازار</td><td><bdi>nat_obs_rel, prov_obs_rel, city_vs_prov</bdi></td><td>رویدادهای مخصوص یک تاریخ (مثلاً تعطیلی) که در همه‌ی شهرها دیده می‌شوند</td></tr>
       <tr><td>تقویم</td><td><bdi>dow, is_holiday, is_bridge, next_day_off, days_to_holiday, is_yalda</bdi></td><td>فقط تقویم رسمیِ از پیش معلوم</td></tr>
-      <tr><td>ثابت</td><td><bdi>province, lat, lon</bdi></td><td>اشتراک اطلاعات جغرافیایی</td></tr>
+      <tr><td>ثابت</td><td><bdi>province, lat, lon, city_id</bdi></td><td>اشتراک اطلاعات جغرافیایی؛ شناسه‌ی شهر (categorical) الگوهای خاص هر شهر را یاد می‌گیرد</td></tr>
     </tbody>
   </table>
   <p>همه‌ی ویژگی‌های شمارشی بر <bdi>base</bdi> (سطح ۲۸ روزه‌ی شهر + ۱) تقسیم می‌شوند تا یک مدل سراسری بتواند الگوی مشترک تهران (~۴۰ هزار جست‌وجو در روز) و یک روستای کوچک را یاد بگیرد.</p>
@@ -149,15 +151,19 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
       <tr><td>{{ labels.yoy_seasonal }}</td><td>همان روز هفته‌ی پارسال (هموارشده) × رشد شهر (shrink به رشد ملی)</td></tr>
       <tr><td>{{ labels.additive_pickup }}</td><td><bdi>O + mean R</bdi> در همان افق برای ۴ check-in هم‌روزِ اخیر</td></tr>
       <tr><td>{{ labels.multiplicative_pickup }}</td><td><bdi>O / F̂(h)</bdi> با shrinkage شهر → استان → کشور</td></tr>
-      <tr><td>{{ labels.lightgbm }}</td><td>هدف <bdi>r = R / base</bdi>، وزن <bdi>base</bdi>، <bdi>objective = L1</bdi></td></tr>
+      <tr><td>{{ labels.lightgbm }}</td><td>میانگین دو LightGBM با <bdi>objective = L1</bdi> و <bdi>Tweedie (p = 1.3)</bdi>؛ هدف <bdi>r = R / base</bdi>، وزن <bdi>base</bdi></td></tr>
       <tr class="hi"><td>{{ labels.lightgbm_calibrated }}</td><td>همان مدل با <bdi>ŷ = O + k·R̂</bdi>؛ ضریب k = میانه‌ی ضریب بهینه‌ی foldهای tuning ({{ calibration.factor }})</td></tr>
     </tbody>
   </table>
-  <p><strong>چرا L1 با وزن؟</strong> مخرج WAPE ثابت است، پس کمینه کردن WAPE یعنی کمینه کردن <bdi>Σ|R − R̂|</bdi> که بهینه‌اش میانه‌ی شرطی است. با <bdi>r = R/base</bdi> و وزن <bdi>base</bdi>، زیان آموزش <bdi>Σ base·|r − r̂| = Σ|R − R̂|</bdi> دقیقاً همان صورت کسر WAPE است. Tweedie یا Poisson میانگین را تخمین می‌زنند و برای توزیع‌های چوله، WAPE را بدتر می‌کنند.</p>
+  <p><strong>چرا L1 با وزن؟</strong> مخرج WAPE ثابت است، پس کمینه کردن WAPE یعنی کمینه کردن <bdi>Σ|R − R̂|</bdi> که بهینه‌اش میانه‌ی شرطی است. با <bdi>r = R/base</bdi> و وزن <bdi>base</bdi>، زیان آموزش <bdi>Σ base·|r − r̂| = Σ|R − R̂|</bdi> دقیقاً همان صورت کسر WAPE است.</p>
+  <p><strong>چرا Tweedie هم؟</strong> ساختار pickup ضربی است (<bdi>y ≈ O / F(h)</bdi>) و log-link آن را طبیعی‌تر مدل می‌کند. در ablation روی foldهای tuning، Tweedie روی ماه‌های اخیر بهتر و روی دی ۱۴۰۳ بدتر بود؛ میانگین ساده‌ی L1 و Tweedie در ماه‌های عادی بهترین شد (۱۶٫۱٪ در برابر ۱۷٫۵٪ مدل اولیه) و بدترین fold را هم کمتر کرد. وزن ensemble تنظیم نشد تا روی validation overfit نشود.</p>
+  <p><strong>کالیبراسیون:</strong> برای هر fold tuning ضریب k که WAPE پیش‌بینی <bdi>O + k·R̂</bdi> را کمینه می‌کند پیدا شد و میانه‌ی آن‌ها (<bdi class="num">{{ calibration.factor }}</bdi>) اعمال می‌شود؛ میانه به foldهای شوک حساس نیست و foldهای hold-out در آن نقشی ندارند.</p>
+  <p><strong>جنگ خرداد ۱۴۰۴:</strong> سطرهایی که origin یا تاریخ ورودشان در <bdi>2025-06-12 … 2025-07-05</bdi> است از آموزش کنار گذاشته شدند (نه ویژگی‌ها و نه برچسب‌هایشان نماینده‌ی رفتار عادی نیست). این دانسته‌ای پیش از cutoff است و خطای fold تیر را از ~۶۲٪ به ~۳۴٪ رساند.</p>
+  <p><strong>بازه‌ی پیش‌بینی (conformal):</strong> پیش‌بینی‌های backtest همه out-of-sample هستند، پس خطای نسبی <bdi>z = (y − ŷ) / R̂</bdi> داده‌ی کالیبراسیون صادقانه‌ای است. صدک‌های ۱۰ و ۹۰ وزن‌دار <bdi>z</bdi> به تفکیک (افق × اندازه‌ی شهر) بازه را می‌سازند (روش <bdi>Mondrian split-conformal</bdi>). مدل‌های quantile LightGBM را هم امتحان کردیم ولی فقط ۵۸ تا ۶۳٪ پوشش داشتند.</p>
   <p><strong>چرا deep learning نه؟</strong> ۳۲۱ سری با حدود دو سال تاریخچه کوچک است؛ در مسابقات مشابه (Recruit، M5) مدل‌های درختی سراسری با ویژگی‌های درست برنده بودند و شبکه‌ها فقط تنوع ensemble می‌دادند. GPU در دسترس بود ولی لازم نشد.</p>
 </section>
 
-<section class="pb">
+<section>
   <h2><span class="n">۶</span>طراحی backtest و نتایج</h2>
   <p>هر fold یک ماه جلالی است: origin آخرین روز ماه قبل، آموزش فقط روی سطرهایی که برچسبشان در آن origin کامل بوده (<bdi>checkin ≤ origin</bdi>)، و پیش‌بینی همه‌ی روزهای ماه. پنجره‌ی آموزش expanding است و مدل در هر fold از نو آموزش می‌بیند.</p>
   <figure>{{ charts.leaderboard | safe }}<figcaption>WAPE روی سه fold hold-out.</figcaption></figure>
@@ -171,21 +177,25 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
   <figure>{{ charts.horizon | safe }}<figcaption>WAPE بر حسب افق. مزیت مدل در افق‌های بلند (اواخر ماه) که O کم است بیشتر است.</figcaption></figure>
   <div class="two">
     <div>
-      <h3>خطا به تفکیک اندازه‌ی شهر</h3>
+      <h3>خطا به تفکیک اندازه‌ی شهر (hold-out)</h3>
       <table><thead><tr><th>گروه</th><th class="n">WAPE</th><th class="n">سهم حجم</th><th class="n">سهم خطا</th></tr></thead><tbody>
       {% for r in tiers %}<tr><td><bdi>{{ r.tier }}</bdi></td><td class="n">{{ r.wape | pct }}</td><td class="n">{{ r.volume_share | pct(0) }}</td><td class="n">{{ r.error_share | pct(0) }}</td></tr>{% endfor %}
       </tbody></table>
-      <h3>پوشش بازه‌ی P10–P90</h3>
-      <table><thead><tr><th>fold</th><th class="n">سلول‌ها</th><th class="n">وزن‌دار</th></tr></thead><tbody>
+      <h3>پوشش بازه‌ی P10–P90 (هدف ۸۰٪)</h3>
+      <p class="small">هر fold با بازه‌ای ارزیابی شده که بدون آن fold کالیبره شده است.</p>
+      <table><thead><tr><th>fold</th><th class="n">سلول‌ها</th><th class="n">وزن‌دار با حجم</th></tr></thead><tbody>
       {% for r in coverage %}<tr><td><bdi>{{ r.fold }}</bdi></td><td class="n">{{ r.coverage_cells | pct(0) }}</td><td class="n">{{ r.coverage_volume | pct(0) }}</td></tr>{% endfor %}
       </tbody></table>
     </div>
     <figure>{{ charts.importance | safe }}<figcaption>مهم‌ترین ویژگی‌ها: آنچه ثبت شده و منحنی تکمیل در افق کوتاه، سطح و فصل در افق بلند.</figcaption></figure>
   </div>
-  <h3>WAPE به تفکیک افق</h3>
+  <h3>WAPE به تفکیک افق (hold-out)</h3>
   <table><thead><tr><th>افق</th>{% for m in ['lightgbm_calibrated','multiplicative_pickup','additive_pickup','yoy_seasonal'] %}<th class="n">{{ labels[m] }}</th>{% endfor %}</tr></thead><tbody>
   {% for r in horizon %}<tr><td class="n">{{ r.h_bucket }}</td>{% for m in ['lightgbm_calibrated','multiplicative_pickup','additive_pickup','yoy_seasonal'] %}<td class="n">{{ r[m] | pct }}</td>{% endfor %}</tr>{% endfor %}
   </tbody></table>
+  <h3>تحلیل خطا: آذر ۱۴۰۳</h3>
+  <figure>{{ charts.holdout_azar | safe }}<figcaption>پیش‌بینی‌ای که در ۳۰ آبان ۱۴۰۳ ساخته می‌شد در برابر واقعیت آذر ۱۴۰۳.</figcaption></figure>
+  <p>بزرگ‌ترین خطاهای این ماه قابل‌توضیح‌اند: هفته‌ی بعد از تعطیلی پنجشنبه ۱۵ آذر کم‌برآورد شد، همان هفته‌ای که ادارات تهران به‌خاطر آلودگی و کمبود انرژی در ۱۸–۱۹ و ۲۱–۲۲ آذر تعطیل یا نیمه‌تعطیل شدند (در origin معلوم نبود)؛ و پنجشنبه ۲۹ آذر، شب قبل از یلدای جمعه، بیش‌برآورد شد چون خانواده‌ها برای یلدا در خانه می‌مانند. یلدای ۱۴۰۴ یکشنبه است و مدل افت همان شب را پیش‌بینی کرده است.</p>
 </section>
 
 <section>
@@ -202,10 +212,15 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
   </div>
 </section>
 
-<section class="pb">
+<section>
   <h2><span class="n">۸</span>پیش‌بینی آذر ۱۴۰۴</h2>
   <p>مدل نهایی روی همه‌ی سطرهایی که تا ۳۰ آبان برچسب کامل دارند آموزش دید و برای origin = ۳۰ آبان اجرا شد. خروجی <code>results.csv</code> شامل <bdi class="num">{{ k.n_cities * k.n_days }}</bdi> سطر (همه‌ی شهرها × همه‌ی روزهای آذر) است.</p>
-  <figure>{{ charts.forecast | safe }}<figcaption>تقاضای ملی هر روز آذر: بخش ثبت‌شده (فیروزه‌ای)، باقی‌مانده‌ی پیش‌بینی‌شده (اناری)، بازه‌ی P10–P90 از توزیع خطای backtest و مقدار واقعی همان روز هفته در آذر ۱۴۰۳.</figcaption></figure>
+  <figure>{{ charts.forecast | safe }}<figcaption>تقاضای ملی هر روز آذر: بخش ثبت‌شده (فیروزه‌ای)، باقی‌مانده‌ی پیش‌بینی‌شده (اناری)، بازه‌ی P10–P90 از توزیع خطای backtest و مقدار واقعی همان روز هفته در آذر ۱۴۰۳ (۳۶۴ روز قبل؛ جهش ۱۳ آذر همان تعطیلی پنجشنبه‌ی ۱۵ آذر ۱۴۰۳ است). چهار روز اول آذر ۱۴۰۴ آخر هفته‌ی بلند جمعه تا دوشنبه‌ی تعطیل است.</figcaption></figure>
+  <h3>مقایسه با روش‌های کلاسیک در همان cutoff</h3>
+  <table><thead><tr><th>روش</th><th class="n">کل آذر ۱۴۰۴</th><th class="n">WAPE hold-out</th><th class="n">bias hold-out</th></tr></thead><tbody>
+  {% for r in triangulation %}<tr class="{{ 'hi' if r.model == 'lightgbm_calibrated' else '' }}"><td><bdi>{{ r.label }}</bdi></td><td class="n">{{ r.total | big }}</td><td class="n">{{ r.wape_holdout | pct }}</td><td class="n">{{ r.bias_holdout | signed_pct(1) }}</td></tr>{% endfor %}
+  </tbody></table>
+  <p>مدل نهایی محتاط‌ترین عدد را می‌دهد. این با سابقه‌اش سازگار است: bias روش‌های کلاسیک در ماه‌های اخیر بین حدود ۱۵٪− و ۱۷٪+ نوسان کرده، در حالی که bias مدل نهایی در همه‌ی ماه‌های عادی کمتر از ۶٪ بوده است. از طرف دیگر pace آذر ۱۴۰۴ در روزهای ۵ تا ۱۴ حدود ۳۳٪ و در روزهای ۱۵ تا ۳۰ فقط ۶٪ از پارسال جلوتر است و منحنی تکمیل کوتاه‌تر شده (برنامه‌ریزی دقیقه‌ی نودی‌تر بعد از جنگ)؛ پس دامنه‌ی محتمل کل ماه را حدود <bdi class="num">{{ tri_min | big }}</bdi> تا <bdi class="num">{{ tri_max | big }}</bdi> می‌دانیم.</p>
   <div class="two">
     <div>
       <h3>به تفکیک استان</h3>
@@ -252,10 +267,13 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
 
 <section>
   <h2><span class="n">۱۱</span>بازتولید</h2>
-  <p>با <bdi>uv</bdi> (پایتون ۳٫۱۲) و یک دستور: <code>uv sync</code> و سپس <code>uv run sdf all</code>. داده‌ها در <code>data/raw/</code> (یا <code>--data-dir</code>). همه‌ی پارامترها در <code>configs/default.yaml</code> و seed ثابت است. تست‌ها: <code>uv run pytest</code>. داشبورد: <code>pnpm --dir web build</code>.</p>
+  <p>محیط با <bdi>uv</bdi> (پایتون ۳٫۱۲) از روی lockfile ساخته می‌شود؛ داده‌ها در <code>data/raw/</code> (یا با <code>--data-dir</code>). همه‌ی پارامترها در <code>configs/default.yaml</code> هستند و seed ثابت است.</p>
+  <pre class="cmd" dir="ltr">uv sync
+uv run sdf all          # eda → backtest → forecast → export → report
+uv run pytest           # unit tests, including the leakage-invariance test
+pnpm --dir web build    # dashboard (static site)</pre>
+  <footer>این گزارش به‌طور خودکار از artifactهای pipeline ساخته شده است؛ همه‌ی اعداد از همان اجرایی می‌آیند که <code>results.csv</code> را تولید کرد.</footer>
 </section>
-
-<footer>این گزارش به‌طور خودکار از artifactهای pipeline ساخته شده است؛ همه‌ی اعداد از همان اجرایی می‌آیند که <code>results.csv</code> را تولید کرد.</footer>
 </div>
 </body>
 </html>

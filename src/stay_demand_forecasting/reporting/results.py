@@ -3,6 +3,7 @@ dashboard export and the HTML report (single source of truth for every published
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import cached_property
@@ -20,8 +21,8 @@ MODEL_LABELS = {
     "yoy_seasonal": "Same week last year × growth",
     "additive_pickup": "Additive pickup",
     "multiplicative_pickup": "Multiplicative pickup",
-    "lightgbm": "LightGBM (global)",
-    "lightgbm_calibrated": "LightGBM + calibration (final)",
+    "lightgbm": "LightGBM ensemble (L1 + Tweedie)",
+    "lightgbm_calibrated": "Ensemble + calibration (final)",
 }
 FINAL = "lightgbm_calibrated"
 WEEKDAYS_FA = ("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
@@ -52,8 +53,9 @@ class ResultBundle:
         return pl.read_parquet(self.paths.backtest / "predictions.parquet")
 
     @cached_property
-    def intervals(self) -> pl.DataFrame:
-        return pl.read_parquet(self.paths.backtest / "intervals.parquet")
+    def holdout(self) -> pl.DataFrame:
+        """Breakdowns are reported on the untouched hold-out folds, like the headline metric."""
+        return self.predictions.filter(pl.col("holdout"))
 
     @cached_property
     def forecast(self) -> pl.DataFrame:
@@ -90,11 +92,11 @@ class ResultBundle:
 
     @cached_property
     def horizon_table(self) -> pl.DataFrame:
-        return summarize(self.predictions, ["model", "h_bucket"], within=["model"])
+        return summarize(self.holdout, ["model", "h_bucket"], within=["model"])
 
     @cached_property
     def horizon_curve(self) -> pl.DataFrame:
-        return summarize(self.predictions, ["model", "h"], within=["model"])
+        return summarize(self.holdout, ["model", "h"], within=["model"])
 
     @cached_property
     def tier_table(self) -> pl.DataFrame:
@@ -103,11 +105,11 @@ class ResultBundle:
             .when(pl.int_range(pl.len()) < 50).then(pl.lit("11–50"))
             .otherwise(pl.lit("51+"))
         ).select("city_code", "tier")
-        return summarize(self.predictions.join(tiers, on="city_code"), ["model", "tier"], within=["model"])
+        return summarize(self.holdout.join(tiers, on="city_code"), ["model", "tier"], within=["model"])
 
     @cached_property
     def weekday_table(self) -> pl.DataFrame:
-        frame = self.predictions.with_columns(dow=(pl.col("checkin").dt.weekday() + 1) % 7)  # Sat=0
+        frame = self.holdout.with_columns(dow=(pl.col("checkin").dt.weekday() + 1) % 7)  # Sat=0
         return summarize(frame, ["model", "dow"], within=["model"])
 
     @cached_property
@@ -119,15 +121,9 @@ class ResultBundle:
 
     @cached_property
     def coverage(self) -> pl.DataFrame:
-        """Empirical coverage of the P10–P90 band on the hold-out folds (city × day level)."""
-        wide = self.intervals.pivot(on="model", index=["fold", "city_code", "checkin", "h", "y"], values="y_hat")
-        q_lo, q_hi = sorted(c for c in wide.columns if c.startswith("lightgbm_q"))
-        return wide.with_columns(inside=(pl.col("y") >= pl.col(q_lo)) & (pl.col("y") <= pl.col(q_hi))).group_by(
-            "fold"
-        ).agg(
-            coverage_cells=pl.col("inside").mean(),
-            coverage_volume=(pl.col("inside").cast(pl.Float64) * pl.col("y")).sum() / pl.col("y").sum(),
-        ).sort("fold")
+        """Leave-one-fold-out coverage of the conformal P10–P90 band on the hold-out folds."""
+        data = json.loads((self.paths.backtest / "interval_calibration.json").read_text(encoding="utf-8"))
+        return pl.DataFrame(data["leave_one_fold_out"]).sort("fold")
 
     @cached_property
     def aggregation(self) -> pl.DataFrame:
@@ -172,10 +168,7 @@ class ResultBundle:
         from ..metrics import horizon_bucket
 
         f = self.forecast
-        q_cols = sorted(c for c in f.columns if c.startswith("lightgbm_q"))
-        nat = f.group_by("checkin", "h").agg(
-            *[pl.col(c).sum() for c in q_cols], obs=pl.col("obs").sum(), y_hat=pl.col("y_hat").sum()
-        ).sort("checkin")
+        nat = f.group_by("checkin", "h").agg(obs=pl.col("obs").sum(), y_hat=pl.col("y_hat").sum()).sort("checkin")
         nat = nat.with_columns(h_bucket=horizon_bucket(pl.col("h"))).join(
             self.national_ratio_quantiles, on="h_bucket", how="left"
         ).with_columns(
@@ -195,12 +188,19 @@ class ResultBundle:
         )
 
     @cached_property
+    def triangulation(self) -> pl.DataFrame:
+        """Azar-1404 total by method at the real cutoff, next to each method's hold-out WAPE and bias."""
+        base = pl.read_parquet(self.paths.forecast / "baselines.parquet").drop("checkin").sum()
+        totals = {"lightgbm_calibrated": float(self.forecast["y_hat"].sum()), **base.row(0, named=True)}
+        frame = pl.DataFrame({"model": list(totals), "total": list(totals.values())})
+        return frame.join(self.leaderboard.select("model", "label", "wape_holdout", "bias_holdout"), on="model").sort(
+            "wape_holdout"
+        )
+
+    @cached_property
     def city_forecast(self) -> pl.DataFrame:
         f = self.forecast
-        q_cols = sorted(c for c in f.columns if c.startswith("lightgbm_q"))
-        totals = f.group_by("city_code").agg(
-            *[pl.col(c).sum() for c in q_cols], forecast=pl.col("y_hat").sum(), observed=pl.col("obs").sum()
-        )
+        totals = f.group_by("city_code").agg(forecast=pl.col("y_hat").sum(), observed=pl.col("obs").sum())
         summary = self.eda("cities").select(
             "city_code", "azar_1403", "azar_1402", "aban_1404", "obs_azar_1403_at_cutoff", "volume_365"
         )

@@ -56,7 +56,6 @@ class DashboardExporter:
     def _cities(self) -> dict:
         b = self._bundle
         f = b.forecast.sort("city_code", "checkin")
-        q_cols = sorted(c for c in f.columns if c.startswith("lightgbm_q"))
         daily_hist = self._city_history(days=120)
         rows = []
         for city in b.city_forecast.iter_rows(named=True):
@@ -68,10 +67,9 @@ class DashboardExporter:
                                         "province_code", "lat", "long")},
                 **{k: _num(city[k]) for k in ("forecast", "observed", "azar_1403", "azar_1402", "aban_1404",
                                               "yoy", "pace", "share", "volume_365")},
-                "q_lo": _num(city[q_cols[0]]), "q_hi": _num(city[q_cols[-1]]),
                 "daily": {
                     "obs": _arr(fc["obs"]), "y_hat": _arr(fc["y_hat"]),
-                    "q_lo": _arr(fc[q_cols[0]]), "q_hi": _arr(fc[q_cols[-1]]),
+                    "q_lo": _arr(fc["p10"]), "q_hi": _arr(fc["p90"]),
                 },
                 "history": hist,
             })

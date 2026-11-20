@@ -31,7 +31,7 @@ export function ModelCharts({ m }: { m: ModelPayload }) {
     yAxis: { type: "category", data: lb.map((r) => r.label), ...axis, splitLine: { show: false }, axisLabel: { color: COLORS.ink2 } },
     series: [
       { name: "tuning (۹ fold)", type: "bar", barWidth: 8, barGap: "30%", itemStyle: { color: COLORS.lapis, borderRadius: [0, 3, 3, 0] }, data: lb.map((r) => r.wape_tuning) },
-      { name: "hold-out (۳ fold)", type: "bar", barWidth: 8, itemStyle: { borderRadius: [0, 3, 3, 0] },
+      { name: "hold-out (۳ fold)", type: "bar", barWidth: 8, itemStyle: { color: COLORS.turquoise, borderRadius: [0, 3, 3, 0] },
         label: { show: true, position: "right", color: COLORS.ink, fontSize: 11, formatter: (p) => pct(p.value as number) },
         data: lb.map((r) => ({ value: r.wape_holdout, itemStyle: { color: r.model.startsWith("lightgbm") ? COLORS.pomegranate : COLORS.turquoise } })) },
     ],
@@ -41,7 +41,7 @@ export function ModelCharts({ m }: { m: ModelPayload }) {
   const folds: EChartsOption = {
     legend: { top: 0, right: 0 },
     tooltip: { trigger: "axis", valueFormatter: (v) => pct(v as number) },
-    grid: { left: 56, right: 16, top: 40, bottom: 56 },
+    grid: { left: 56, right: 16, top: 70, bottom: 56 },
     xAxis: { type: "category", data: foldNames.map((f) => f.fold), ...axis, axisLabel: { ...axis.axisLabel, rotate: 35, fontSize: 10 }, splitLine: { show: false } },
     yAxis: { type: "value", ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: number) => pct(v, 0) } },
     series: FOCUS.slice(0, 4).map((k, i) => ({
@@ -61,7 +61,7 @@ export function ModelCharts({ m }: { m: ModelPayload }) {
   const horizon: EChartsOption = {
     legend: { top: 0, right: 0 },
     tooltip: { trigger: "axis", valueFormatter: (v) => pct(v as number) },
-    grid: { left: 56, right: 16, top: 40, bottom: 40 },
+    grid: { left: 56, right: 16, top: 70, bottom: 40 },
     xAxis: { type: "category", data: Array.from({ length: 31 }, (_, i) => String(i + 1)), name: "افق h (روز)", nameLocation: "middle", nameGap: 26, ...axis, splitLine: { show: false } },
     yAxis: { type: "value", ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: number) => pct(v, 0) } },
     series: FOCUS.slice(0, 4).map((k, i) => ({
@@ -93,10 +93,10 @@ export function ModelCharts({ m }: { m: ModelPayload }) {
         <EChart option={ladder} height={320} ariaLabel="مقایسه‌ی مدل‌ها" />
       </Panel>
       <div className="grid gap-8 xl:grid-cols-2">
-        <Panel title="در هر ماه" note="WAPE در هر fold ماهانه. ستون‌های زرد کم‌رنگ hold-out هستند (آذر ۱۴۰۳، مهر و آبان ۱۴۰۴).">
+        <Panel title="در هر ماه" note="WAPE در هر fold ماهانه. foldهای hold-out: آذر ۱۴۰۳، مهر و آبان ۱۴۰۴. قله‌ی تیر ۱۴۰۴ همان ماه جنگ است.">
           <EChart option={folds} height={340} ariaLabel="WAPE در هر fold" />
         </Panel>
-        <Panel title="بر حسب افق" note="خطا با افق رشد می‌کند چون سهم O کم می‌شود. فاصله‌ی مدل با روش‌های کلاسیک در افق‌های بلند بیشتر است.">
+        <Panel title="بر حسب افق" note="روی foldهای hold-out. خطا با افق رشد می‌کند چون سهم O کم می‌شود؛ فاصله‌ی مدل با روش‌های کلاسیک در افق‌های بلند بیشتر است.">
           <EChart option={horizon} height={340} ariaLabel="WAPE بر حسب افق" />
         </Panel>
       </div>
@@ -105,7 +105,7 @@ export function ModelCharts({ m }: { m: ModelPayload }) {
           <EChart option={importance} height={460} ariaLabel="اهمیت ویژگی‌ها" />
         </Panel>
         <div className="flex flex-col gap-8">
-          <Panel title="شهرهای بزرگ و کوچک" note="خطا و سهم از کل خطا برای LightGBM به تفکیک اندازه‌ی شهر.">
+          <Panel title="شهرهای بزرگ و کوچک" note="خطا و سهم از کل خطای مدل نهایی روی foldهای hold-out، به تفکیک اندازه‌ی شهر.">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-hairline text-muted"><th className="py-2 text-start font-medium">گروه</th><th className="py-2 text-left font-medium">WAPE</th><th className="py-2 text-left font-medium">سهم حجم</th><th className="py-2 text-left font-medium">سهم خطا</th></tr></thead>
               <tbody>
@@ -115,7 +115,7 @@ export function ModelCharts({ m }: { m: ModelPayload }) {
               </tbody>
             </table>
           </Panel>
-          <Panel title="پوشش بازه‌ی P10–P90" note="در foldهای hold-out چند درصد مقادیر واقعی داخل بازه افتادند (هدف اسمی ۸۰٪).">
+          <Panel title="پوشش بازه‌ی P10–P90" note="بازه‌ی conformal از خطاهای واقعی backtest ساخته شده؛ هر fold با بازه‌ای سنجیده شده که بدون همان fold کالیبره شده (هدف ۸۰٪).">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-hairline text-muted"><th className="py-2 text-start font-medium">fold</th><th className="py-2 text-left font-medium">سلول‌ها</th><th className="py-2 text-left font-medium">وزن‌دار با حجم</th></tr></thead>
               <tbody>

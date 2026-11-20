@@ -13,7 +13,7 @@ type Metric = "yoy" | "share";
 type RGB = [number, number, number];
 
 const BASEMAP = "https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json";
-const VIEW = { longitude: 53.4, latitude: 32.4, zoom: 4.55, pitch: 48, bearing: -8 };
+const VIEW = { longitude: 53.6, latitude: 32.0, zoom: 4.9, pitch: 50, bearing: -8 };
 
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
 const LAPIS = hex(COLORS.lapis);
@@ -57,12 +57,12 @@ export function DemandMap({ cities }: { cities: City[] }) {
       id: "cities",
       data: cities.filter((c) => c.forecast > 0),
       diskResolution: 18,
-      radius: 5200,
+      radius: 8000,
       extruded: true,
       pickable: true,
       elevationScale: 1,
       getPosition: (c) => [c.long, c.lat],
-      getElevation: (c) => 420_000 * Math.sqrt(c.forecast / max),
+      getElevation: (c) => 520_000 * Math.sqrt(c.forecast / max),
       getFillColor: (c) =>
         metric === "yoy"
           ? [...divergingColor(c.yoy), 235]

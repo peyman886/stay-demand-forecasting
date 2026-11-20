@@ -9,9 +9,27 @@ team at Jabama.
 
 ## Results
 
-<!-- RESULTS:START -->
-_Filled in by the final run._
-<!-- RESULTS:END -->
+Rolling-origin backtest (12 monthly folds; decisions on 9 tuning folds, 3 untouched hold-out folds):
+
+| Model | Tuning WAPE | **Hold-out WAPE** | Hold-out bias |
+|---|---|---|---|
+| Observed only (O) | 67.5 % | 69.6 % | −69.6 % |
+| Seasonal naive | 52.2 % | 46.0 % | +34.5 % |
+| Additive pickup | 40.6 % | 34.9 % | +26.0 % |
+| Last year × growth | 40.0 % | 25.6 % | −13.4 % |
+| Multiplicative pickup | 27.0 % | 18.9 % | +3.7 % |
+| LightGBM ensemble (L1 + Tweedie) | 17.9 % | 10.4 % | −5.0 % |
+| **Ensemble + calibration (final)** | 18.2 %¹ | **9.8 %** | **−1.8 %** |
+
+¹ the calibration factor is fitted on the tuning folds, so this number is in-sample; hold-out is out-of-sample.
+
+* Hold-out per fold: Azar 1403 12.1 %, Mehr 1404 10.2 %, Aban 1404 7.6 %; 48 % lower error than the best
+  classical method; better at every horizon (4.9 % for days 1–7 … 12.6 % for days 22–31).
+* P10–P90 intervals (Mondrian split-conformal): 79–80 % leave-one-fold-out coverage on the hold-out folds.
+* **Azar 1404 forecast: ≈ 8.28 M searches** (+17 % vs Azar 1403), 32 % of it already logged by Aban 30;
+  classical methods give 8.6–9.5 M at the same cutoff (see `docs/process/EXPERIMENTS.md`, E7).
+* Submitted at city level (`cluster_code = city_code`): pooling the ~220 smallest cities into province
+  clusters would lower hold-out WAPE only from 9.8 % to 9.6 % — the gain from aggregation is mechanical.
 
 ## The idea in one picture
 
@@ -28,8 +46,10 @@ For 1 Azar ~89 % of the demand is already on the books; for 30 Azar only ~9 %. T
 booking-curve / pickup structure from hotel revenue management (and chain-ladder / nowcasting elsewhere),
 so the model learns `R` from simulated *as-of snapshots* of the past.
 
-* **Model** — one global LightGBM over all cities and horizons, target `R / base` with weight `base` and
-  L1 loss, so the training loss *is* the WAPE numerator (WAPE is minimised by the conditional median).
+* **Model** — equal-weight average of two global LightGBMs (L1 and Tweedie) over all cities and horizons,
+  target `R / base` with weight `base` (for L1 the training loss *is* the WAPE numerator), `city_id`
+  categorical, the June-2025 war window excluded from training, then a scale calibration of `R̂` fitted on
+  tuning folds only.
 * **Baselines** — observed-only, seasonal naive, last-year × growth, additive and multiplicative pickup.
 * **Validation** — 12 monthly rolling-origin folds that replay "stand on the last day of month m−1, forecast
   month m"; 9 tuning folds, 3 untouched hold-out folds (Azar 1403, Mehr 1404, Aban 1404).
@@ -43,7 +63,7 @@ so the model learns `R` from simulated *as-of snapshots* of the past.
 ```bash
 uv sync                     # Python 3.12 env from uv.lock
 uv run sdf validate         # data assumptions
-uv run sdf all              # eda → backtest → forecast → export → report  (~30 min on a laptop CPU)
+uv run sdf all              # eda → backtest → forecast → export → report  (~35 min on a laptop CPU)
 uv run pytest               # unit tests incl. the leakage-invariance test
 ```
 
@@ -66,6 +86,7 @@ src/stay_demand_forecasting/
   features.py               feature builders, SnapshotBuilder, LabelBuilder
   models/                   Forecaster interface, baselines, LightGBM
   backtest.py               folds, snapshot store, backtester
+  calibration.py            scale calibration of R̂ + conformal prediction intervals
   pipeline.py, runner.py    orchestration and artifacts
   analysis.py, geo.py       EDA tables, approximate city names (display only)
   reporting/                dashboard JSON, HTML/PDF report

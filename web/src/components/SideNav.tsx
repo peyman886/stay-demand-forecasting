@@ -24,7 +24,7 @@ export function SideNav() {
         <Link href="/" className="group block">
           <div className="font-serif text-[1.65rem] font-bold leading-tight text-ink">تقاضای اقامت</div>
           <div className="mt-1 text-sm text-muted">
-            آذر <span className="num">1404</span> · <span className="ltr">nowcasting</span>
+            پیش‌بینی آذر ۱۴۰۴
           </div>
         </Link>
         <nav aria-label="بخش‌ها" className="-mx-1 flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">

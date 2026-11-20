@@ -62,7 +62,7 @@ export function EdaCharts({ eda }: { eda: Eda }) {
     yAxis: { type: "value", ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: number) => pct(v, 0) } },
     series: [{ type: "bar", barWidth: "70%", itemStyle: { color: COLORS.turquoise, borderRadius: [2, 2, 0, 0] }, data: lead.map((l) => l.share_last_365),
       markLine: { silent: true, symbol: "none", lineStyle: { color: COLORS.saffronBright, type: "solid" }, label: { color: COLORS.saffronBright, formatter: (p) => String(p.name) },
-        data: [7, 14, 30].map((k) => ({ xAxis: String(k), name: `${pct(lead[k - 1].cum_last_365, 0)} تا ${k} روز` })) } }],
+        data: [7, 30].map((k) => ({ xAxis: String(k), name: `${pct(lead[k - 1].cum_last_365, 0)} تا ${k} روز` })) } }],
   };
 
   const months = eda.completion.months;
@@ -90,11 +90,11 @@ export function EdaCharts({ eda }: { eda: Eda }) {
     grid: { left: 50, right: 70, top: 10, bottom: 50 },
     xAxis: { type: "category", data: triDates, ...axis, splitLine: { show: false }, axisLabel: { ...axis.axisLabel, fontSize: 10 } },
     yAxis: { type: "category", data: Array.from({ length: 60 }, (_, i) => String(i)), name: "lead", ...axis, splitLine: { show: false } },
-    visualMap: { min: 0, max: Math.sqrt(maxTri), show: false, inRange: { color: [COLORS.panel, "#2f4aa3", "#6a8ae6", COLORS.saffronBright] } },
-    series: [{ type: "heatmap", data: tri.map((t) => [triDates.indexOf(t.checkin), t.lead, Math.sqrt(t.searches)]), progressive: 0,
+    visualMap: { min: 0, max: Math.log1p(maxTri), show: false, inRange: { color: [COLORS.panel, "#2f4aa3", "#6a8ae6", COLORS.saffronBright] } },
+    series: [{ type: "heatmap", data: tri.map((t) => [triDates.indexOf(t.checkin), t.lead, Math.log1p(t.searches)]), progressive: 0,
       tooltip: { formatter: (p: unknown) => {
         const v = (p as { value: [number, number, number] }).value;
-        return `ورود ${triDates[v[0]]}<br/>lead ${v[1]} روز<br/>${compact(v[2] ** 2)} جست‌وجو`;
+        return `ورود ${triDates[v[0]]}<br/>lead ${v[1]} روز<br/>${compact(Math.expm1(v[2]))} جست‌وجو`;
       } } }],
   };
 

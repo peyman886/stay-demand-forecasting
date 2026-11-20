@@ -134,7 +134,7 @@ class Backtester:
 
     @staticmethod
     def _score(test: pl.DataFrame, fold: Fold, model: str, y_hat) -> pl.DataFrame:
-        return test.select("city_code", "checkin", "h", "obs", "y").with_columns(
+        return test.select("city_code", "checkin", "h", "base", "obs", "y").with_columns(
             fold=pl.lit(fold.name),
             fold_start=pl.lit(fold.month.start),
             holdout=pl.lit(fold.holdout),

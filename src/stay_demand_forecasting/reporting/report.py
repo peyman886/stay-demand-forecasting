@@ -74,7 +74,11 @@ class HtmlReportBuilder:
         lb = b.leaderboard
         curve_models = [FINAL, "multiplicative_pickup", "additive_pickup", "yoy_seasonal"]
         validation = (b.paths.root / "validation.md").read_text(encoding="utf-8")
+        tri = b.triangulation
         return {
+            "triangulation": tri.to_dicts(),
+            "tri_min": float(tri.filter(pl.col("model") != "observed_only")["total"].min()),
+            "tri_max": float(tri.filter(pl.col("model") != "observed_only")["total"].max()),
             "generated": datetime.now().strftime("%Y-%m-%d"),
             "cutoff": str(self._settings.forecast.cutoff),
             "cutoff_jalali": jalali_label(self._settings.forecast.cutoff),
@@ -95,6 +99,7 @@ class HtmlReportBuilder:
             "validation_rows": [r.split("|")[1:4] for r in validation.splitlines()[2:]],
             "labels": MODEL_LABELS,
             "calibration": json.loads((b.paths.backtest / "calibration.json").read_text(encoding="utf-8")),
+            "stats": json.loads((b.paths.backtest / "snapshot_stats.json").read_text(encoding="utf-8")),
             "charts": {
                 "pace": charts.pace_chart(b.eda("pace")),
                 "monthly": charts.monthly_chart(b.eda("monthly")),
@@ -110,6 +115,7 @@ class HtmlReportBuilder:
                 "importance": charts.importance_chart(b.importance_summary),
                 "forecast": charts.forecast_chart(b.daily_forecast),
                 "aggregation": charts.aggregation_chart(b.aggregation),
+                "holdout_azar": charts.holdout_daily_chart(b.predictions, "Azar 1403", FINAL),
             },
         }
 

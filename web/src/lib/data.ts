@@ -91,8 +91,6 @@ export type City = {
   pace: number | null;
   share: number;
   volume_365: number;
-  q_lo: number;
-  q_hi: number;
   daily: { obs: number[]; y_hat: number[]; q_lo: number[]; q_hi: number[] };
   history: { y?: number[]; y_last_year?: number[] };
 };

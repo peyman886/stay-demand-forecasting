@@ -45,3 +45,21 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   lr 0.08 × 350 rounds → ~1–2.5 min per fold.
 * Bug found: YoY baseline silently fell back to seasonal-naive in early folds because the last-year 28-day
   window partly predates the data. Fixed by matching only days that exist one year back.
+
+## Stage 4 — Model selection and final run (done)
+
+* Ablation (E3/E4) on 5 tuning folds → L1 + Tweedie ensemble, `city_id` categorical, war window excluded.
+* Calibration of R̂ (median per-fold optimum on tuning folds) = 1.05.
+* Intervals: quantile LightGBM under-covered (58–63 %) → replaced by Mondrian split-conformal (79–80 % LOFO).
+* Final run (`uv run sdf all`, ~27 min): hold-out WAPE **9.8 %** (bias −1.8 %), 48 % below the best classical
+  method; results.csv = 9,630 rows, Azar 1404 total ≈ 8.28 M. Reproduced bit-for-bit by a second run.
+* Senior review of the output: triangulated against classical methods at the real cutoff (8.6–9.5 M), checked
+  pace by horizon block and completion-curve drift; no evidence of systematic under-forecast (see E7).
+
+## Stage 5 — Presentation (done)
+
+* Report: RTL HTML + PDF (Vazirmatn embedded, LTR charts, hold-out-only breakdowns, error analysis, triangulation).
+* Bugs found while reviewing renders: SVG text inheriting RTL, wrong hold-out shading (Polars join reordering),
+  log-date series artificially dropping at the end (incomplete windows) — all fixed.
+* Dashboard (Next.js static export): overview, 3D map, city explorer, EDA, model evaluation, docs with live
+  source code. ECharts needs the real font family (not a CSS variable) to measure Persian text.

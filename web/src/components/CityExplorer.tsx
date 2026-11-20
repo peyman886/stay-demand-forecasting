@@ -186,8 +186,8 @@ export function CityExplorer({ data }: { data: CitiesPayload }) {
         </div>
         <p className="mt-3 text-sm leading-7 text-muted">
           سمت چپ خط {fa(30)} آبان تقاضای واقعی {fa(120)} روز اخیر است و سمت راست آذر {fa(1404)}: ستون فیروزه‌ای آنچه تا حالا ثبت
-          شده، خط اناری پیش‌بینی کل و نوار کم‌رنگ بازه‌ی {fa(80)} درصدی. خط لاجوردی همان روز هفته در سال قبل است. بازه‌ی
-          جمع ماه: <span className="num">{compact(city.q_lo)}</span> تا <span className="num">{compact(city.q_hi)}</span>.
+          شده، خط اناری پیش‌بینی کل و نوار کم‌رنگ بازه‌ی {fa(80)} درصدی هر روز (conformal، از خطای واقعی backtest). خط لاجوردی
+          همان روز هفته در سال قبل است.
         </p>
         <p className="sr-only">{jalali.join(" ")}</p>
       </section>

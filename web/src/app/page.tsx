@@ -20,7 +20,7 @@ export default async function Home() {
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-9 text-ink-2">
           تا شب {fa(30)} آبان فقط <span className="num text-turquoise">{pct(k.observed_share, 0)}</span> این تقاضا ثبت شده
-          بود. بقیه را یک مدل <span className="ltr">LightGBM</span> سراسری از روی منحنی ورود جست‌وجوها پیش‌بینی می‌کند؛ خطای
+          بود. بقیه را دو مدل <span className="ltr">LightGBM</span> سراسری (با زیان <span className="ltr">L1</span> و <span className="ltr">Tweedie</span>) از روی منحنی ورود جست‌وجوها پیش‌بینی می‌کنند؛ خطای
           آن در backtest روی ماه‌های کنار گذاشته‌شده <span className="num text-ink">{pct(k.wape_holdout)}</span>{" "}
           <span className="ltr">WAPE</span> است، <span className="num">{pct(k.improvement_vs_best_baseline, 0)}</span> کمتر از
           بهترین روش کلاسیک.
@@ -37,7 +37,8 @@ export default async function Home() {
         <AzarNights daily={o.daily} />
         <p className="mt-2 text-sm leading-7 text-muted">
           اوایل ماه تقریباً کامل ثبت شده و هرچه به یلدا نزدیک می‌شویم سهم پیش‌بینی و پهنای بازه بیشتر می‌شود. دوشنبه{" "}
-          {fa(3)} آذر تنها تعطیل رسمی ماه است و شنبه و یکشنبه‌ی قبلش بین‌التعطیل‌اند.
+          {fa(3)} آذر تنها تعطیل رسمی ماه است و شنبه و یکشنبه‌ی قبلش بین‌التعطیل‌اند. جهش خط لاجوردی در {fa(13)} آذر تعطیلی
+          پنجشنبه‌ی ۱۵ آذر پارسال است که امسال در تقویم جابه‌جا شده.
         </p>
       </section>
 

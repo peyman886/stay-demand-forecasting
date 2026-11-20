@@ -6,11 +6,11 @@
 می‌کنیم:
 
 ```text
-fold «ماه m»:
-  origin       = آخرین روز ماه m−1
-  آموزش        = همه‌ی snapshotها با checkin ≤ origin   (برچسبشان در origin قطعی بوده)
-  تست          = snapshot همان origin برای همه‌ی روزهای ماه m
-  مدل          = از صفر آموزش داده می‌شود (expanding window)
+fold "month m":
+  origin   = last day of month m−1
+  train    = every snapshot row with checkin ≤ origin   (labels already final at the origin)
+  test     = the snapshot taken at the origin, all check-ins of month m
+  model    = re-trained from scratch (expanding window)
 ```
 
 | foldها | نقش |

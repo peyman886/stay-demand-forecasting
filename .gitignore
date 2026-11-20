@@ -26,3 +26,7 @@ web/public/data/
 Thumbs.db
 .idea/
 .vscode/
+
+# Submission archive (built from git, see README)
+outputs/*.zip
+.claude/

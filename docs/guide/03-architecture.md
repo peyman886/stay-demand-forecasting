@@ -7,37 +7,40 @@
 
 ```text
 stay-demand-forecasting/
-├── configs/default.yaml          ← همه‌ی پارامترها (تاریخ cutoff، foldها، LightGBM)
+├── configs/default.yaml          every parameter (cutoff, folds, LightGBM)
 ├── src/stay_demand_forecasting/
-│   ├── config.py                 ← Settings: dataclassهای immutable از YAML
-│   ├── data.py                   ← CsvDataLoader + DataValidator
-│   ├── calendar.py               ← JalaliMonth و IranCalendar (تعطیلات رسمی)
-│   ├── cube.py                   ← SearchCube و AsOfView  (قلب ضد-leakage)
-│   ├── features.py               ← FeatureBuilderها + SnapshotBuilder + LabelBuilder
-│   ├── models/                   ← Forecaster (اینترفیس)، baselineها، LightGBM
-│   ├── backtest.py               ← Fold، FoldPlanner، SnapshotStore، Backtester
-│   ├── metrics.py                ← WAPE، bias، جدول‌های تفکیکی
-│   ├── analysis.py               ← جدول‌های EDA (مشترک بین گزارش و داشبورد)
-│   ├── geo.py                    ← نام تقریبی شهرها از lat/long (فقط برای نمایش)
-│   ├── pipeline.py               ← ForecastPipeline: سیم‌کشی اجزا
-│   ├── runner.py                 ← اجرای مرحله‌ها و ذخیره‌ی artifactها
-│   ├── reporting/                ← خروجی JSON داشبورد و گزارش HTML/PDF
-│   └── cli.py                    ← دستور sdf
-├── tests/                        ← تست‌های واحد، از جمله تست نشت داده
-├── web/                          ← همین داشبورد (Next.js، خروجی static)
-└── outputs/                      ← results.csv و گزارش
+│   ├── config.py                 Settings: immutable dataclasses from YAML
+│   ├── data.py                   CsvDataLoader + DataValidator
+│   ├── calendar.py               JalaliMonth, IranCalendar (official holidays)
+│   ├── cube.py                   SearchCube + AsOfView  (the anti-leakage core)
+│   ├── features.py               FeatureBuilders + SnapshotBuilder + LabelBuilder
+│   ├── models/                   Forecaster interface, baselines, LightGBM, ensemble
+│   ├── backtest.py               Fold, FoldPlanner, SnapshotStore, Backtester
+│   ├── calibration.py            scale calibration + conformal intervals
+│   ├── metrics.py                WAPE, bias, breakdown tables
+│   ├── analysis.py               EDA tables (shared by report and dashboard)
+│   ├── geo.py                    approximate city names from lat/long (display only)
+│   ├── pipeline.py               ForecastPipeline: wires the components
+│   ├── runner.py                 runs the steps, persists artifacts
+│   ├── reporting/                dashboard JSON + HTML/PDF report
+│   └── cli.py                    the `sdf` command
+├── scripts/ablation.py           ablation study on tuning folds
+├── tests/                        unit tests, incl. the leakage test
+├── web/                          this dashboard (Next.js, static export)
+└── outputs/                      results.csv + report
 ```
 
 ## جریان داده
 
 ```text
-CSVها ──► CsvDataLoader ──► DataValidator ──► SearchCube [city × checkin × lead]
-                                                   │
-                                   as_of(origin) ──┤──► AsOfView ──► FeatureBuilders ──► Snapshot (یک origin)
-                                                   │
-                                                   └──► LabelBuilder (y و R، فقط برای check-inهای کامل)
-Snapshots ──► SnapshotStore ──► Backtester (۱۲ fold ماهانه) ──► metrics
-                            └─► fit نهایی روی همه‌ی داده تا ۳۰ آبان ──► results.csv
+CSV files → CsvDataLoader → DataValidator → SearchCube [city × checkin × lead]
+                                                 │
+                    as_of(origin) → AsOfView → FeatureBuilders → snapshot (one origin)
+                                                 │
+                              LabelBuilder → y and R (complete check-ins only)
+
+snapshots → SnapshotStore → Backtester (12 monthly folds) → calibration → metrics
+                          └→ final fit on everything known at 30 Aban → results.csv
 ```
 
 ## چرا یک «مکعب» عددی؟
@@ -58,7 +61,7 @@ $$
 | جست‌وجوهای ۷ روز آخر | `tail[c, t, h] − tail[c, t, h+7]` |
 | تقاضای نهایی یک check-in کامل | `tail[c, t, 0]` |
 
-برای همین ساختن ویژگی‌های ~۳۷۰ origin (حدود ۳٫۷ میلیون سطر) چند ثانیه طول می‌کشد.
+برای همین ساختن ویژگی‌های ~۲۵۰ origin (حدود ۲٫۵ میلیون سطر) فقط چند ثانیه طول می‌کشد.
 Polars برای خواندن و تجمیع داده‌ی جدولی استفاده شده و NumPy برای ریاضیات مکعب؛ هر کدام جایی که بهترین است.
 
 ## `AsOfView`: نشت داده را غیرممکن کن، نه فقط نادر
