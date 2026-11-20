@@ -54,7 +54,7 @@ pre.cmd{direction:ltr;text-align:left;background:#1c2140;color:#eef0f8;padding:.
 footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid var(--hair);padding-top:1rem}
 @media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.page{padding:28px 16px}}
 @page{size:A4;margin:14mm 12mm}
-@media print{body{font-size:12.5px}.page{padding:0;max-width:none}h2,h3{break-after:avoid}figure{break-inside:avoid}tr{break-inside:avoid}thead{display:table-header-group}}
+@media print{html,body{background:#fff}body{font-size:12.5px}.page{padding:0;max-width:none}h2,h3{break-after:avoid}figure{break-inside:avoid}tr{break-inside:avoid}thead{display:table-header-group}}
 </style>
 </head>
 <body>
@@ -63,7 +63,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
 <header>
   <h1>پیش‌بینی تقاضای جست‌وجوی اقامتگاه برای آذر ۱۴۰۴</h1>
   <p class="lede">گزارش فنی تسک <bdi>Demand Forecasting</bdi> تیم <bdi>Pricing &amp; Data Science</bdi> جاباما.
-  پیش‌بینی برای {{ k.n_cities }} شهر × {{ k.n_days }} تاریخ ورود
+  پیش‌بینی برای {{ k.n_cities | fa }} شهر × {{ k.n_days | fa }} تاریخ ورود
   (<bdi class="num">{{ target.start }}</bdi> تا <bdi class="num">{{ target.end }}</bdi>)
   با داده‌ی ثبت‌شده تا ۳۰ آبان ۱۴۰۴ (<bdi class="num">{{ cutoff }}</bdi>).</p>
   <div class="meta">تاریخ تهیه: <span class="num">{{ generated }}</span> · کد، داده‌ی خروجی و داشبورد تعاملی در مخزن پروژه</div>
@@ -82,8 +82,8 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
     <li><strong>قاب مسئله:</strong> تقاضای هر (شهر، تاریخ ورود) = آنچه تا ۳۰ آبان ثبت شده (<bdi>O</bdi>، معلوم از <code>evaluation.csv</code>) + آنچه هنوز نیامده (<bdi>R</bdi>). فقط R را پیش‌بینی می‌کنیم؛ این همان <bdi>pickup / booking-curve nowcasting</bdi> در <bdi>revenue management</bdi> است.</li>
     <li><strong>مدل:</strong> میانگین دو <bdi>LightGBM</bdi> سراسری (زیان <bdi>L1</bdi> و <bdi>Tweedie</bdi>) روی «عکس‌های as-of» از گذشته؛ هدف <bdi>R / base</bdi> با وزن <bdi>base</bdi>، که برای L1 دقیقاً همان صورت کسر WAPE است. سپس یک ضریب کالیبراسیون <bdi class="num">k = {{ calibration.factor }}</bdi> روی R̂ که فقط از foldهای tuning آمده. بازه‌ی جنگ خرداد ۱۴۰۴ از داده‌ی آموزش کنار گذاشته شده است.</li>
     <li><strong>ارزیابی:</strong> ۱۲ fold ماهانه که موقعیت واقعی («آخرین روز ماه قبل بایست، کل ماه بعد را پیش‌بینی کن») را تکرار می‌کنند. همه‌ی تصمیم‌ها روی ۹ fold tuning گرفته شد و سه fold <bdi>hold-out</bdi> (آذر ۱۴۰۳، مهر ۱۴۰۴، آبان ۱۴۰۴) دست‌نخورده ماند.</li>
-    <li><strong>نتیجه:</strong> WAPE روی hold-out برابر <bdi class="num">{{ k.wape_holdout | pct }}</bdi> (روی آذر ۱۴۰۳ به‌تنهایی <bdi class="num">{{ k.wape_azar_1403 | pct }}</bdi>) و bias کل <bdi class="num">{{ k.bias_holdout | signed_pct(1) }}</bdi>.</li>
-    <li><strong>پیش‌بینی:</strong> حدود <bdi class="num">{{ k.forecast_total | big }}</bdi> جست‌وجو برای آذر ۱۴۰۴؛ <bdi class="num">{{ k.observed_share | pct(0) }}</bdi> آن تا ۳۰ آبان ثبت شده است. روش‌های کلاسیک در همان cutoff بین <bdi class="num">{{ tri_min | big }}</bdi> و <bdi class="num">{{ tri_max | big }}</bdi> می‌دهند؛ مدل نهایی محتاط‌ترین است و کمترین bias را در backtest داشته است.</li>
+    <li><strong>نتیجه:</strong> WAPE روی hold-out برابر {{ k.wape_holdout | pct | fa }} (روی آذر ۱۴۰۳ به‌تنهایی {{ k.wape_azar_1403 | pct | fa }}) و bias کل <bdi class="num">{{ k.bias_holdout | signed_pct(1) | fa }}</bdi>.</li>
+    <li><strong>پیش‌بینی:</strong> حدود {{ k.forecast_total | big_fa }} جست‌وجو برای آذر ۱۴۰۴؛ {{ k.observed_share | pct(0) | fa }} آن تا ۳۰ آبان ثبت شده است. روش‌های کلاسیک در همان cutoff بین {{ classic_min | big_fa }} و {{ classic_max | big_fa }} می‌دهند؛ مدل نهایی محتاط‌ترین است و کمترین bias را در backtest داشته است.</li>
     <li><strong>عدم‌قطعیت:</strong> بازه‌ی P10–P90 هر شهر و روز به روش <bdi>conformal</bdi> از خطاهای واقعی backtest ساخته شده و پوشش آن روی foldهای hold-out (با کنار گذاشتن هر بار یک fold) حدود ۸۰٪ است.</li>
     <li><strong>سطح تجمیع:</strong> خروجی در سطح شهر است (<bdi>cluster_code = city_code</bdi>)؛ اشتراک اطلاعات بین شهرها داخل مدل انجام می‌شود، نه با تجمیع خروجی.</li>
     <li><strong>نشت داده:</strong> همه‌ی ویژگی‌ها از یک <bdi>AsOfView</bdi> خوانده می‌شوند که خواندن جست‌وجوهای بعد از origin را با خطا متوقف می‌کند؛ یک تست واحد ثابت می‌کند تغییر داده‌ی آینده هیچ ویژگی‌ای را تغییر نمی‌دهد.</li>
@@ -114,7 +114,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
   <figure>{{ charts.monthly | safe }}<figcaption>فصلی بودن شدید: اوج نوروز و آخر تابستان؛ آذر از کم‌تقاضاترین ماه‌هاست.</figcaption></figure>
   <figure>{{ charts.completion | safe }}<figcaption>سهم تقاضای دیده‌شده h روز قبل از ورود در هر ماه. الگو پایدار است (به‌جز نوروز با برنامه‌ریزی زودتر و ماه‌های بعد از جنگ خرداد ۱۴۰۴ با افق کوتاه‌تر) — دلیل قوت <bdi>multiplicative pickup</bdi>.</figcaption></figure>
   <div class="two">
-    <figure>{{ charts.weekday | safe }}<figcaption>ورود پنجشنبه حدود ۱٫۵ برابر میانگین است.</figcaption></figure>
+    <figure>{{ charts.weekday | safe }}<figcaption>ورود پنجشنبه حدود ۱٫۵ برابر میانگین است؛ شدیدتر در البرز (۲٫۱) و اصفهان و تهران، تقریباً صاف در هرمزگان (۱٫۱).</figcaption></figure>
     <figure>{{ charts.concentration | safe }}<figcaption>تمرکز: ۱۰ شهر اول ~۶۱٪ و ۵۰ شهر اول ~۹۴٪ حجم.</figcaption></figure>
   </div>
   <figure>{{ charts.activity | safe }}<figcaption>شوک‌ها روی محور تاریخ لاگ: افت ۲۳ خرداد و جهش ۲۵–۲۷ خرداد ۱۴۰۴ (جنگ و موج خروج از تهران) و افت ۱۵ شهریور (شبیه قطعی لاگ). فقط روزهایی آمده‌اند که همه‌ی check-inهای ۰ تا ۵۹ روز بعدشان در داده هست.</figcaption></figure>
@@ -124,7 +124,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
 
 <section>
   <h2><span class="n">۴</span>پیش‌پردازش و مهندسی ویژگی</h2>
-  <p>دو فایل جست‌وجو در یک مکعب عددی <bdi>counts[city, checkin, lead]</bdi> (<bdi class="num">321 × 782 × 60</bdi>) ریخته می‌شوند و جمع تجمعی از انتهای محور lead از قبل حساب می‌شود؛ هر ویژگی یک lookup روی این آرایه است. برای هر origin گذشته (هر {{ stats.stride }} روز از آذر ۱۴۰۲، به‌علاوه‌ی آخر هر ماه) و هر افق ۱ تا ۳۱، یک سطر ساخته می‌شود: <bdi class="num">{{ "{:,}".format(stats.rows) }}</bdi> سطر از <bdi class="num">{{ stats.origins }}</bdi> origin با <bdi class="num">{{ stats.features }}</bdi> ویژگی.</p>
+  <p>دو فایل جست‌وجو در یک مکعب عددی <bdi>counts[city, checkin, lead]</bdi> (<bdi class="num">321 × 782 × 60</bdi>) ریخته می‌شوند و جمع تجمعی از انتهای محور lead از قبل حساب می‌شود؛ هر ویژگی یک lookup روی این آرایه است. برای هر origin گذشته (هر {{ stats.stride | fa }} روز از آذر ۱۴۰۲، به‌علاوه‌ی آخر هر ماه) و هر افق ۱ تا ۳۱، یک سطر ساخته می‌شود: {{ "{:,}".format(stats.rows) | fa }} سطر از {{ stats.origins | fa }} origin با {{ stats.features | fa }} ویژگی.</p>
   <table>
     <thead><tr><th>گروه ویژگی</th><th>نمونه‌ها</th><th>چرا</th></tr></thead>
     <tbody>
@@ -157,7 +157,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
   </table>
   <p><strong>چرا L1 با وزن؟</strong> مخرج WAPE ثابت است، پس کمینه کردن WAPE یعنی کمینه کردن <bdi>Σ|R − R̂|</bdi> که بهینه‌اش میانه‌ی شرطی است. با <bdi>r = R/base</bdi> و وزن <bdi>base</bdi>، زیان آموزش <bdi>Σ base·|r − r̂| = Σ|R − R̂|</bdi> دقیقاً همان صورت کسر WAPE است.</p>
   <p><strong>چرا Tweedie هم؟</strong> ساختار pickup ضربی است (<bdi>y ≈ O / F(h)</bdi>) و log-link آن را طبیعی‌تر مدل می‌کند. در ablation روی foldهای tuning، Tweedie روی ماه‌های اخیر بهتر و روی دی ۱۴۰۳ بدتر بود؛ میانگین ساده‌ی L1 و Tweedie در ماه‌های عادی بهترین شد (۱۶٫۱٪ در برابر ۱۷٫۵٪ مدل اولیه) و بدترین fold را هم کمتر کرد. وزن ensemble تنظیم نشد تا روی validation overfit نشود.</p>
-  <p><strong>کالیبراسیون:</strong> برای هر fold tuning ضریب k که WAPE پیش‌بینی <bdi>O + k·R̂</bdi> را کمینه می‌کند پیدا شد و میانه‌ی آن‌ها (<bdi class="num">{{ calibration.factor }}</bdi>) اعمال می‌شود؛ میانه به foldهای شوک حساس نیست و foldهای hold-out در آن نقشی ندارند.</p>
+  <p><strong>کالیبراسیون:</strong> برای هر fold tuning ضریب k که WAPE پیش‌بینی <bdi>O + k·R̂</bdi> را کمینه می‌کند پیدا شد و میانه‌ی آن‌ها ({{ calibration.factor | fa }}) اعمال می‌شود؛ میانه به foldهای شوک حساس نیست و foldهای hold-out در آن نقشی ندارند.</p>
   <p><strong>جنگ خرداد ۱۴۰۴:</strong> سطرهایی که origin یا تاریخ ورودشان در <bdi>2025-06-12 … 2025-07-05</bdi> است از آموزش کنار گذاشته شدند (نه ویژگی‌ها و نه برچسب‌هایشان نماینده‌ی رفتار عادی نیست). این دانسته‌ای پیش از cutoff است و خطای fold تیر را از ~۶۲٪ به ~۳۴٪ رساند.</p>
   <p><strong>بازه‌ی پیش‌بینی (conformal):</strong> پیش‌بینی‌های backtest همه out-of-sample هستند، پس خطای نسبی <bdi>z = (y − ŷ) / R̂</bdi> داده‌ی کالیبراسیون صادقانه‌ای است. صدک‌های ۱۰ و ۹۰ وزن‌دار <bdi>z</bdi> به تفکیک (افق × اندازه‌ی شهر) بازه را می‌سازند (روش <bdi>Mondrian split-conformal</bdi>). مدل‌های quantile LightGBM را هم امتحان کردیم ولی فقط ۵۸ تا ۶۳٪ پوشش داشتند.</p>
   <p><strong>چرا deep learning نه؟</strong> ۳۲۱ سری با حدود دو سال تاریخچه کوچک است؛ در مسابقات مشابه (Recruit، M5) مدل‌های درختی سراسری با ویژگی‌های درست برنده بودند و شبکه‌ها فقط تنوع ensemble می‌دادند. GPU در دسترس بود ولی لازم نشد.</p>
@@ -179,12 +179,12 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
     <div>
       <h3>خطا به تفکیک اندازه‌ی شهر (hold-out)</h3>
       <table><thead><tr><th>گروه</th><th class="n">WAPE</th><th class="n">سهم حجم</th><th class="n">سهم خطا</th></tr></thead><tbody>
-      {% for r in tiers %}<tr><td><bdi>{{ r.tier }}</bdi></td><td class="n">{{ r.wape | pct }}</td><td class="n">{{ r.volume_share | pct(0) }}</td><td class="n">{{ r.error_share | pct(0) }}</td></tr>{% endfor %}
+      {% for r in tiers %}<tr><td>{{ r.tier }}</td><td class="n">{{ r.wape | pct }}</td><td class="n">{{ r.volume_share | pct(0) }}</td><td class="n">{{ r.error_share | pct(0) }}</td></tr>{% endfor %}
       </tbody></table>
       <h3>پوشش بازه‌ی P10–P90 (هدف ۸۰٪)</h3>
       <p class="small">هر fold با بازه‌ای ارزیابی شده که بدون آن fold کالیبره شده است.</p>
       <table><thead><tr><th>fold</th><th class="n">سلول‌ها</th><th class="n">وزن‌دار با حجم</th></tr></thead><tbody>
-      {% for r in coverage %}<tr><td><bdi>{{ r.fold }}</bdi></td><td class="n">{{ r.coverage_cells | pct(0) }}</td><td class="n">{{ r.coverage_volume | pct(0) }}</td></tr>{% endfor %}
+      {% for r in coverage %}<tr><td>{{ r.fold | month_fa }}</td><td class="n">{{ r.coverage_cells | pct(0) }}</td><td class="n">{{ r.coverage_volume | pct(0) }}</td></tr>{% endfor %}
       </tbody></table>
     </div>
     <figure>{{ charts.importance | safe }}<figcaption>مهم‌ترین ویژگی‌ها: آنچه ثبت شده و منحنی تکمیل در افق کوتاه، سطح و فصل در افق بلند.</figcaption></figure>
@@ -214,13 +214,13 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
 
 <section>
   <h2><span class="n">۸</span>پیش‌بینی آذر ۱۴۰۴</h2>
-  <p>مدل نهایی روی همه‌ی سطرهایی که تا ۳۰ آبان برچسب کامل دارند آموزش دید و برای origin = ۳۰ آبان اجرا شد. خروجی <code>results.csv</code> شامل <bdi class="num">{{ k.n_cities * k.n_days }}</bdi> سطر (همه‌ی شهرها × همه‌ی روزهای آذر) است.</p>
+  <p>مدل نهایی روی همه‌ی سطرهایی که تا ۳۰ آبان برچسب کامل دارند آموزش دید و برای origin = ۳۰ آبان اجرا شد. خروجی <code>results.csv</code> شامل {{ "{:,}".format(k.n_cities * k.n_days) | fa }} سطر (همه‌ی شهرها × همه‌ی روزهای آذر) است.</p>
   <figure>{{ charts.forecast | safe }}<figcaption>تقاضای ملی هر روز آذر: بخش ثبت‌شده (فیروزه‌ای)، باقی‌مانده‌ی پیش‌بینی‌شده (اناری)، بازه‌ی P10–P90 از توزیع خطای backtest و مقدار واقعی همان روز هفته در آذر ۱۴۰۳ (۳۶۴ روز قبل؛ جهش ۱۳ آذر همان تعطیلی پنجشنبه‌ی ۱۵ آذر ۱۴۰۳ است). چهار روز اول آذر ۱۴۰۴ آخر هفته‌ی بلند جمعه تا دوشنبه‌ی تعطیل است.</figcaption></figure>
   <h3>مقایسه با روش‌های کلاسیک در همان cutoff</h3>
   <table><thead><tr><th>روش</th><th class="n">کل آذر ۱۴۰۴</th><th class="n">WAPE hold-out</th><th class="n">bias hold-out</th></tr></thead><tbody>
   {% for r in triangulation %}<tr class="{{ 'hi' if r.model == 'lightgbm_calibrated' else '' }}"><td><bdi>{{ r.label }}</bdi></td><td class="n">{{ r.total | big }}</td><td class="n">{{ r.wape_holdout | pct }}</td><td class="n">{{ r.bias_holdout | signed_pct(1) }}</td></tr>{% endfor %}
   </tbody></table>
-  <p>مدل نهایی محتاط‌ترین عدد را می‌دهد. این با سابقه‌اش سازگار است: bias روش‌های کلاسیک در ماه‌های اخیر بین حدود ۱۵٪− و ۱۷٪+ نوسان کرده، در حالی که bias مدل نهایی در همه‌ی ماه‌های عادی کمتر از ۶٪ بوده است. از طرف دیگر pace آذر ۱۴۰۴ در روزهای ۵ تا ۱۴ حدود ۳۳٪ و در روزهای ۱۵ تا ۳۰ فقط ۶٪ از پارسال جلوتر است و منحنی تکمیل کوتاه‌تر شده (برنامه‌ریزی دقیقه‌ی نودی‌تر بعد از جنگ)؛ پس دامنه‌ی محتمل کل ماه را حدود <bdi class="num">{{ tri_min | big }}</bdi> تا <bdi class="num">{{ tri_max | big }}</bdi> می‌دانیم.</p>
+  <p>مدل نهایی محتاط‌ترین عدد را می‌دهد. این با سابقه‌اش سازگار است: bias روش‌های کلاسیک در ماه‌های اخیر بین حدود ۱۵٪− و ۱۷٪+ نوسان کرده، در حالی که bias مدل نهایی در همه‌ی ماه‌های عادی کمتر از ۶٪ بوده است. از طرف دیگر pace آذر ۱۴۰۴ در روزهای ۵ تا ۱۴ حدود ۳۳٪ و در روزهای ۱۵ تا ۳۰ فقط ۶٪ از پارسال جلوتر است و منحنی تکمیل کوتاه‌تر شده (برنامه‌ریزی دقیقه‌ی نودی‌تر بعد از جنگ)؛ پس دامنه‌ی محتمل کل ماه را حدود {{ k.forecast_total | big_fa }} (مدل نهایی) تا {{ classic_max | big_fa }} (بالاترین روش کلاسیک) می‌دانیم.</p>
   <div class="two">
     <div>
       <h3>به تفکیک استان</h3>

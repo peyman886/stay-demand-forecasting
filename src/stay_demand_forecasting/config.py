@@ -110,9 +110,7 @@ class Settings:
                 origin_stride_days=int(bt["origin_stride_days"]),
                 train_window_days=bt["train_window_days"],
                 min_train_base=float(bt.get("min_train_base", 0.0)),
-                exclude_windows=tuple(
-                    (_as_date(a), _as_date(b)) for a, b in (bt.get("exclude_windows") or [])
-                ),
+                exclude_windows=tuple((_as_date(a), _as_date(b)) for a, b in (bt.get("exclude_windows") or [])),
             ),
             lightgbm=LightGBMConfig(
                 num_boost_round=int(lg["num_boost_round"]),

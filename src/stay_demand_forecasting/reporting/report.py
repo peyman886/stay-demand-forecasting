@@ -1,7 +1,8 @@
 """Builds the technical report: a standalone RTL HTML file (fonts and charts inlined) and a PDF.
 
 Persian prose and English technical terms are kept apart with ``dir``/``<bdi>`` so mixed text and
-tables never scramble; every number comes from :class:`ResultBundle`.
+tables never scramble; every number comes from :class:`ResultBundle`. Numbers inside Persian prose use
+Persian digits (``fa``/``big_fa`` filters); tables, KPI tiles and charts keep Latin digits for alignment.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from pathlib import Path
 import polars as pl
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from ..calendar import JALALI_MONTHS_EN, JALALI_MONTHS_FA
 from ..config import PROJECT_ROOT, Settings
 from . import charts
 from .results import FINAL, MODEL_LABELS, ResultBundle, jalali_label
@@ -51,12 +53,37 @@ def big(x: float | None) -> str:
     return f"{x:.0f}"
 
 
+_FA = str.maketrans("0123456789.,%-", "۰۱۲۳۴۵۶۷۸۹٫٬٪−")
+
+
+def fa(x: object) -> str:
+    """Persian digits for prose: ``9.8%`` → ``۹٫۸٪``, ``2,507,331`` → ``۲٬۵۰۷٬۳۳۱``."""
+    return str(x).translate(_FA)
+
+
+def big_fa(x: float | None) -> str:
+    """Large number in Persian words for prose: 8_280_000 → ``۸٫۲۸ میلیون``."""
+    if x is None:
+        return "—"
+    if abs(x) >= 1e6:
+        return fa(f"{x / 1e6:.2f}") + " میلیون"
+    if abs(x) >= 1e3:
+        return fa(f"{x / 1e3:.0f}") + " هزار"
+    return fa(f"{x:.0f}")
+
+
+def month_fa(label: str) -> str:
+    """``Azar 1403`` → ``آذر ۱۴۰۳``."""
+    name, year = label.split()
+    return f"{JALALI_MONTHS_FA[JALALI_MONTHS_EN.index(name)]} {fa(year)}"
+
+
 class HtmlReportBuilder:
     def __init__(self, paths, settings: Settings) -> None:
         self._b = ResultBundle(paths, settings)
         self._settings = settings
         env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
-        env.filters.update(pct=pct, signed_pct=signed_pct, big=big)
+        env.filters.update(pct=pct, signed_pct=signed_pct, big=big, fa=fa, big_fa=big_fa, month_fa=month_fa)
         self._env = env
 
     def build(self, out_html: Path) -> Path:
@@ -75,10 +102,12 @@ class HtmlReportBuilder:
         curve_models = [FINAL, "multiplicative_pickup", "additive_pickup", "yoy_seasonal"]
         validation = (b.paths.root / "validation.md").read_text(encoding="utf-8")
         tri = b.triangulation
+        classical = tri.filter(~pl.col("model").str.starts_with("lightgbm") & (pl.col("model") != "observed_only"))
         return {
             "triangulation": tri.to_dicts(),
-            "tri_min": float(tri.filter(pl.col("model") != "observed_only")["total"].min()),
-            "tri_max": float(tri.filter(pl.col("model") != "observed_only")["total"].max()),
+            # range of the classical methods at the real cutoff (our own model is reported separately)
+            "classic_min": float(classical["total"].min()),
+            "classic_max": float(classical["total"].max()),
             "generated": datetime.now().strftime("%Y-%m-%d"),
             "cutoff": str(self._settings.forecast.cutoff),
             "cutoff_jalali": jalali_label(self._settings.forecast.cutoff),
@@ -87,9 +116,13 @@ class HtmlReportBuilder:
             "font_face": self._font_face(),
             "leaderboard": lb.to_dicts(),
             "folds": b.fold_table.filter(pl.col("model").is_in([FINAL, "multiplicative_pickup", "yoy_seasonal"]))
-            .pivot(on="model", index=["fold", "fold_start", "holdout"], values="wape").sort("fold_start").to_dicts(),
+            .pivot(on="model", index=["fold", "fold_start", "holdout"], values="wape")
+            .sort("fold_start")
+            .to_dicts(),
             "horizon": b.horizon_table.filter(pl.col("model").is_in(curve_models))
-            .pivot(on="model", index="h_bucket", values="wape").sort("h_bucket").to_dicts(),
+            .pivot(on="model", index="h_bucket", values="wape")
+            .sort("h_bucket")
+            .to_dicts(),
             "tiers": b.tier_table.filter(pl.col("model") == FINAL).to_dicts(),
             "coverage": b.coverage.to_dicts(),
             "aggregation": b.aggregation.to_dicts(),
@@ -109,8 +142,9 @@ class HtmlReportBuilder:
                 "concentration": charts.concentration_chart(b.eda("concentration")),
                 "activity": charts.log_activity_chart(b.eda("log_activity")),
                 "leaderboard": charts.leaderboard_chart(lb),
-                "folds": charts.fold_chart(b.fold_table, [FINAL, "multiplicative_pickup", "yoy_seasonal"],
-                                           MODEL_LABELS),
+                "folds": charts.fold_chart(
+                    b.fold_table, [FINAL, "multiplicative_pickup", "yoy_seasonal"], MODEL_LABELS
+                ),
                 "horizon": charts.horizon_chart(b.horizon_curve, curve_models, MODEL_LABELS),
                 "importance": charts.importance_chart(b.importance_summary),
                 "forecast": charts.forecast_chart(b.daily_forecast),
@@ -140,8 +174,13 @@ class HtmlReportBuilder:
             return None
         pdf = html.with_suffix(".pdf")
         cmd = [
-            str(browser), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-            "--virtual-time-budget=5000", f"--print-to-pdf={pdf}", html.resolve().as_uri(),
+            str(browser),
+            "--headless=new",
+            "--disable-gpu",
+            "--no-pdf-header-footer",
+            "--virtual-time-budget=5000",
+            f"--print-to-pdf={pdf}",
+            html.resolve().as_uri(),
         ]
         try:
             subprocess.run(cmd, check=True, capture_output=True, timeout=180)

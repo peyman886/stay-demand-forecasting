@@ -77,8 +77,9 @@ class ResultBundle:
     def leaderboard(self) -> pl.DataFrame:
         """Model × {tuning, hold-out} WAPE and bias, sorted by hold-out WAPE."""
         tab = summarize(self.predictions, ["model", "holdout"], within=["holdout"])
-        wide = tab.select("model", "holdout", "wape", "bias").pivot(on="holdout", index="model",
-                                                                    values=["wape", "bias"])
+        wide = tab.select("model", "holdout", "wape", "bias").pivot(
+            on="holdout", index="model", values=["wape", "bias"]
+        )
         wide = wide.rename({c: c.replace("true", "holdout").replace("false", "tuning") for c in wide.columns})
         return wide.with_columns(label=pl.col("model").replace_strict(MODEL_LABELS, default=pl.col("model"))).sort(
             "wape_holdout"
@@ -100,12 +101,17 @@ class ResultBundle:
 
     @cached_property
     def tier_table(self) -> pl.DataFrame:
-        tiers = self.cities.sort("volume", descending=True).with_columns(
-            tier=pl.when(pl.int_range(pl.len()) < 10).then(pl.lit("top 10"))
-            .when(pl.int_range(pl.len()) < 50).then(pl.lit("11–50"))
-            .otherwise(pl.lit("51+"))
-        ).select("city_code", "tier")
-        return summarize(self.holdout.join(tiers, on="city_code"), ["model", "tier"], within=["model"])
+        """Hold-out error by city size: rank 1–10, 11–50 and the long tail (rows in that order)."""
+        labels = ("۱۰ شهر اول", "رتبه‌ی ۱۱ تا ۵۰", "رتبه‌ی ۵۱ به بعد")
+        rank = pl.int_range(pl.len())
+        tiers = (
+            self.cities.sort("volume", descending=True)
+            .with_columns(tier_order=pl.when(rank < 10).then(0).when(rank < 50).then(1).otherwise(2))
+            .with_columns(tier=pl.col("tier_order").replace_strict(dict(enumerate(labels)), return_dtype=pl.String))
+            .select("city_code", "tier", "tier_order")
+        )
+        frame = self.holdout.join(tiers, on="city_code")
+        return summarize(frame, ["model", "tier_order", "tier"], within=["model"]).sort("model", "tier_order")
 
     @cached_property
     def weekday_table(self) -> pl.DataFrame:
@@ -115,7 +121,8 @@ class ResultBundle:
     @cached_property
     def importance_summary(self) -> pl.DataFrame:
         return (
-            self.importance.group_by("feature").agg(share=pl.col("share").mean(), sd=pl.col("share").std())
+            self.importance.group_by("feature")
+            .agg(share=pl.col("share").mean(), sd=pl.col("share").std())
             .sort("share", descending=True)
         )
 
@@ -123,7 +130,13 @@ class ResultBundle:
     def coverage(self) -> pl.DataFrame:
         """Leave-one-fold-out coverage of the conformal P10–P90 band on the hold-out folds."""
         data = json.loads((self.paths.backtest / "interval_calibration.json").read_text(encoding="utf-8"))
-        return pl.DataFrame(data["leave_one_fold_out"]).sort("fold")
+        starts = self.fold_table.select("fold", "fold_start").unique()
+        return (  # chronological, not alphabetical ("Aban 1404" < "Azar 1403")
+            pl.DataFrame(data["leave_one_fold_out"])
+            .join(starts, on="fold", how="left")
+            .sort("fold_start")
+            .drop("fold_start")
+        )
 
     @cached_property
     def aggregation(self) -> pl.DataFrame:
@@ -138,12 +151,14 @@ class ResultBundle:
         rows = []
         for keep in (n, 100, 50, 20, 0):
             mapping = ranked.with_columns(
-                cluster=pl.when(pl.col("rank") < keep).then(pl.col("city_code").cast(pl.String))
+                cluster=pl.when(pl.col("rank") < keep)
+                .then(pl.col("city_code").cast(pl.String))
                 .otherwise(pl.lit("prov-") + pl.col("province_code").cast(pl.String))
             ).select("city_code", "cluster")
             agg = (
                 preds.join(mapping, on="city_code")
-                .group_by("fold", "cluster", "checkin").agg(pl.col("y").sum(), pl.col("y_hat").sum())
+                .group_by("fold", "cluster", "checkin")
+                .agg(pl.col("y").sum(), pl.col("y_hat").sum())
             )
             wape = float((agg["y_hat"] - agg["y"]).abs().sum() / agg["y"].sum())
             rows.append({"keep_top": keep, "n_clusters": int(mapping["cluster"].n_unique()), "wape": wape})
@@ -155,7 +170,8 @@ class ResultBundle:
         """Spread of national daily actual / forecast in the backtest, by horizon bucket → honest band."""
         nat = (
             self.predictions.filter(pl.col("model") == FINAL)
-            .group_by("fold", "checkin", "h_bucket").agg(y=pl.col("y").sum(), y_hat=pl.col("y_hat").sum())
+            .group_by("fold", "checkin", "h_bucket")
+            .agg(y=pl.col("y").sum(), y_hat=pl.col("y_hat").sum())
             .with_columns(ratio=pl.col("y") / pl.col("y_hat"))
         )
         return nat.group_by("h_bucket").agg(
@@ -169,11 +185,13 @@ class ResultBundle:
 
         f = self.forecast
         nat = f.group_by("checkin", "h").agg(obs=pl.col("obs").sum(), y_hat=pl.col("y_hat").sum()).sort("checkin")
-        nat = nat.with_columns(h_bucket=horizon_bucket(pl.col("h"))).join(
-            self.national_ratio_quantiles, on="h_bucket", how="left"
-        ).with_columns(
-            band_lo=pl.max_horizontal(pl.col("obs"), pl.col("y_hat") * pl.col("lo")),
-            band_hi=pl.col("y_hat") * pl.col("hi"),
+        nat = (
+            nat.with_columns(h_bucket=horizon_bucket(pl.col("h")))
+            .join(self.national_ratio_quantiles, on="h_bucket", how="left")
+            .with_columns(
+                band_lo=pl.max_horizontal(pl.col("obs"), pl.col("y_hat") * pl.col("lo")),
+                band_hi=pl.col("y_hat") * pl.col("hi"),
+            )
         )
         daily = self.eda("daily").select("checkin", "y")
         last_year = daily.rename({"y": "y_last_year", "checkin": "ly"}).with_columns(
@@ -205,7 +223,8 @@ class ResultBundle:
             "city_code", "azar_1403", "azar_1402", "aban_1404", "obs_azar_1403_at_cutoff", "volume_365"
         )
         return (
-            self.cities.join(totals, on="city_code").join(summary, on="city_code", how="left")
+            self.cities.join(totals, on="city_code")
+            .join(summary, on="city_code", how="left")
             .with_columns(
                 yoy=pl.when(pl.col("azar_1403") >= 200).then(pl.col("forecast") / pl.col("azar_1403") - 1.0),
                 pace=pl.when(pl.col("obs_azar_1403_at_cutoff") >= 50).then(
@@ -220,10 +239,15 @@ class ResultBundle:
     def province_forecast(self) -> pl.DataFrame:
         return (
             self.city_forecast.group_by("province_code", "province_en", "province_fa")
-            .agg(forecast=pl.col("forecast").sum(), azar_1403=pl.col("azar_1403").sum(),
-                 observed=pl.col("observed").sum(), n=pl.len())
-            .with_columns(yoy=pl.col("forecast") / pl.col("azar_1403") - 1.0,
-                          share=pl.col("forecast") / pl.col("forecast").sum())
+            .agg(
+                forecast=pl.col("forecast").sum(),
+                azar_1403=pl.col("azar_1403").sum(),
+                observed=pl.col("observed").sum(),
+                n=pl.len(),
+            )
+            .with_columns(
+                yoy=pl.col("forecast") / pl.col("azar_1403") - 1.0, share=pl.col("forecast") / pl.col("forecast").sum()
+            )
             .sort("forecast", descending=True)
         )
 
@@ -256,7 +280,7 @@ class ResultBundle:
         }
 
     @staticmethod
-    def to_records(frame: pl.DataFrame, digits: int = 4) -> list[dict]:
+    def to_records(frame: pl.DataFrame, digits: int = 6) -> list[dict]:
         out = frame.with_columns(
             [pl.col(c).round(digits) for c, t in frame.schema.items() if t in (pl.Float64, pl.Float32)]
         ).with_columns([pl.col(c).cast(pl.String) for c, t in frame.schema.items() if t == pl.Date])

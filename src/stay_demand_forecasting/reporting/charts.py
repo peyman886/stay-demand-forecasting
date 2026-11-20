@@ -20,30 +20,32 @@ TURQUOISE, POMEGRANATE, LAPIS, SAFFRON, MAGENTA = "#0f8f82", "#d63a52", "#5563d6
 INK, INK2, MUTED, GRID, SURFACE = "#1c2140", "#4b5170", "#868aa3", "#e6e4dc", "#fbfaf7"
 SERIES = (TURQUOISE, POMEGRANATE, LAPIS, SAFFRON, MAGENTA)
 
-plt.rcParams.update({
-    "font.family": ["Segoe UI", "DejaVu Sans"],
-    "font.size": 9.5,
-    "axes.edgecolor": GRID,
-    "axes.labelcolor": INK2,
-    "axes.titlecolor": INK,
-    "axes.titlesize": 11,
-    "axes.titleweight": "semibold",
-    "axes.titlelocation": "left",
-    "axes.grid": True,
-    "grid.color": GRID,
-    "grid.linewidth": 0.7,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "xtick.color": MUTED,
-    "ytick.color": MUTED,
-    "xtick.labelcolor": INK2,
-    "ytick.labelcolor": INK2,
-    "legend.frameon": False,
-    "legend.fontsize": 8.5,
-    "figure.facecolor": SURFACE,
-    "axes.facecolor": SURFACE,
-    "svg.fonttype": "none",
-})
+plt.rcParams.update(
+    {
+        "font.family": ["Segoe UI", "DejaVu Sans"],
+        "font.size": 9.5,
+        "axes.edgecolor": GRID,
+        "axes.labelcolor": INK2,
+        "axes.titlecolor": INK,
+        "axes.titlesize": 11,
+        "axes.titleweight": "semibold",
+        "axes.titlelocation": "left",
+        "axes.grid": True,
+        "grid.color": GRID,
+        "grid.linewidth": 0.7,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "xtick.color": MUTED,
+        "ytick.color": MUTED,
+        "xtick.labelcolor": INK2,
+        "ytick.labelcolor": INK2,
+        "legend.frameon": False,
+        "legend.fontsize": 8.5,
+        "figure.facecolor": SURFACE,
+        "axes.facecolor": SURFACE,
+        "svg.fonttype": "none",
+    }
+)
 
 
 def _svg(fig) -> str:
@@ -51,7 +53,7 @@ def _svg(fig) -> str:
     fig.savefig(buf, format="svg", bbox_inches="tight", pad_inches=0.08)
     plt.close(fig)
     svg = buf.getvalue()
-    return svg[svg.index("<svg"):]
+    return svg[svg.index("<svg") :]
 
 
 def _thousands(x, _pos=None) -> str:
@@ -70,8 +72,15 @@ def pace_chart(pace: pl.DataFrame) -> str:
         ax.plot(-grp["days_before"], grp["observed"], color=colors[y], lw=2, label=f"Azar {y}")
         last = grp.filter(pl.col("days_before") == 1)
         if last.height:
-            ax.annotate(f"{_thousands(last['observed'][0])}", (-1, last["observed"][0]), xytext=(4, 0),
-                        textcoords="offset points", va="center", fontsize=8.5, color=INK)
+            ax.annotate(
+                f"{_thousands(last['observed'][0])}",
+                (-1, last["observed"][0]),
+                xytext=(4, 0),
+                textcoords="offset points",
+                va="center",
+                fontsize=8.5,
+                color=INK,
+            )
     ax.set_xlabel("days before 1 Azar (origin = last day of Aban)")
     ax.set_ylabel("searches already logged")
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
@@ -86,8 +95,7 @@ def monthly_chart(monthly: pl.DataFrame) -> str:
     x = np.arange(m.height)
     colors = [POMEGRANATE if name.startswith("Azar") else LAPIS for name in m["jalali_month"]]
     ax.bar(x, m["y_per_day"], color=colors, width=0.72)
-    short = [f"{n.split()[0][:3]} {n.split()[1][2:]}" for n in m["jalali_month"]]
-    ax.set_xticks(x, short, fontsize=7, rotation=60, ha="right")
+    ax.set_xticks(x, m["jalali_month"].to_list(), fontsize=6.5, rotation=55, ha="right", rotation_mode="anchor")
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
     ax.set_ylabel("searches per check-in day")
     ax.set_title("Seasonality by Jalali check-in month (Azar highlighted)")
@@ -150,6 +158,7 @@ def concentration_chart(conc: pl.DataFrame) -> str:
         ax.scatter([k], [v], s=22, color=TURQUOISE, zorder=3, edgecolor=SURFACE, linewidth=1.5)
         ax.annotate(f"top {k}: {v:.0%}", (k, v), xytext=(8, -12), textcoords="offset points", fontsize=8, color=INK)
     ax.set_xscale("log")
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))  # 1, 10, 100 instead of 10^k
     ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     ax.set_xlabel("city rank (log scale)")
     ax.set_title("Cumulative share of searches")
@@ -160,8 +169,14 @@ def log_activity_chart(act: pl.DataFrame) -> str:
     fig, ax = plt.subplots(figsize=(7.2, 2.6))
     ax.plot(act["log_date"], act["searches"], color=LAPIS, lw=1)
     an = act.filter(pl.col("anomaly"))
-    ax.scatter(an["log_date"], an["searches"], s=16, color=POMEGRANATE, zorder=3,
-               label="anomalous day (>1.8× or <0.55× rolling median)")
+    ax.scatter(
+        an["log_date"],
+        an["searches"],
+        s=16,
+        color=POMEGRANATE,
+        zorder=3,
+        label="anomalous day (>1.8× or <0.55× rolling median)",
+    )
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
     ax.set_title("Searches per log date: June-2025 war spike and isolated drops")
     ax.legend(loc="upper left")
@@ -191,17 +206,26 @@ def fold_chart(folds: pl.DataFrame, models: list[str], labels: dict[str, str]) -
     x = np.arange(order.height)
     for color, model in zip(SERIES, models, strict=False):
         f = order.join(folds.filter(pl.col("model") == model), on=["fold", "fold_start"], how="left")
-        ax.plot(x, f["wape"], color=color, lw=2, marker="o", ms=4.5, label=labels.get(model, model),
-                markeredgecolor=SURFACE, markeredgewidth=1)
+        ax.plot(
+            x,
+            f["wape"],
+            color=color,
+            lw=2,
+            marker="o",
+            ms=4.5,
+            label=labels.get(model, model),
+            markeredgecolor=SURFACE,
+            markeredgewidth=1,
+        )
     holdout = dict(folds.select("fold", "holdout").unique().iter_rows())
     hold = [holdout[f] for f in order["fold"]]
     for i, h in enumerate(hold):
         if h:
             ax.axvspan(i - 0.4, i + 0.4, color=SAFFRON, alpha=0.12, lw=0)
-    ax.set_xticks(x, [f"{f.split()[0][:3]} {f.split()[1][2:]}" for f in order["fold"]], fontsize=7.5, rotation=40,
-                  ha="right")
+    ax.set_xticks(x, order["fold"].to_list(), fontsize=7.5, rotation=35, ha="right", rotation_mode="anchor")
     ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     ax.set_title("WAPE per backtest fold (shaded = hold-out)")
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.22)  # headroom so the legend never sits on a peak
     ax.legend(loc="upper left", ncol=3)
     return _svg(fig)
 
@@ -214,6 +238,7 @@ def horizon_chart(curve: pl.DataFrame, models: list[str], labels: dict[str, str]
     ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     ax.set_xlabel("horizon h (days between origin and check-in)")
     ax.set_title("Error grows with horizon: early-month check-ins are mostly observed")
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.3)  # two legend rows above the curves
     ax.legend(loc="upper left", ncol=3)
     return _svg(fig)
 
@@ -251,12 +276,28 @@ def forecast_chart(daily: pl.DataFrame) -> str:
 
 def aggregation_chart(agg: pl.DataFrame) -> str:
     fig, ax = plt.subplots(figsize=(4.6, 2.7))
-    ax.plot(agg["n_clusters"], agg["wape"], color=MAGENTA, lw=2, marker="o", ms=5,
-            markeredgecolor=SURFACE, markeredgewidth=1)
+    ax.plot(
+        agg["n_clusters"],
+        agg["wape"],
+        color=MAGENTA,
+        lw=2,
+        marker="o",
+        ms=5,
+        markeredgecolor=SURFACE,
+        markeredgewidth=1,
+    )
     for r in agg.iter_rows(named=True):
-        ax.annotate(f"{r['wape']:.1%}", (r["n_clusters"], r["wape"]), xytext=(0, 7), textcoords="offset points",
-                    ha="center", fontsize=7.5, color=INK)
+        ax.annotate(
+            f"{r['wape']:.1%}",
+            (r["n_clusters"], r["wape"]),
+            xytext=(0, 7),
+            textcoords="offset points",
+            ha="center",
+            fontsize=7.5,
+            color=INK,
+        )
     ax.set_xscale("log")
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
     ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=1))
     ax.set_xlabel("number of output units (log)")
     ax.set_title("WAPE falls mechanically when outputs are pooled")
@@ -267,14 +308,24 @@ def holdout_daily_chart(preds: pl.DataFrame, fold: str, model: str) -> str:
     """National actual vs forecast for one hold-out month (forecast made on the last day of the previous month)."""
     d = (
         preds.filter((pl.col("fold") == fold) & (pl.col("model") == model))
-        .group_by("checkin").agg(pl.col("y").sum(), pl.col("y_hat").sum(), pl.col("obs").sum())
+        .group_by("checkin")
+        .agg(pl.col("y").sum(), pl.col("y_hat").sum(), pl.col("obs").sum())
         .sort("checkin")
     )
     x = np.arange(d.height)
     fig, ax = plt.subplots(figsize=(7.4, 3.0))
     ax.bar(x, d["y"], color=LAPIS, width=0.72, label="actual")
-    ax.plot(x, d["y_hat"], color=POMEGRANATE, lw=2, marker="o", ms=3.5, label="forecast made on the cutoff",
-            markeredgecolor=SURFACE, markeredgewidth=0.8)
+    ax.plot(
+        x,
+        d["y_hat"],
+        color=POMEGRANATE,
+        lw=2,
+        marker="o",
+        ms=3.5,
+        label="forecast made on the cutoff",
+        markeredgecolor=SURFACE,
+        markeredgewidth=0.8,
+    )
     week = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
     ax.set_xticks(x, [f"{c.day}\n{week[c.weekday()]}" for c in d["checkin"].to_list()], fontsize=7)
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))

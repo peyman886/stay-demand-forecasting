@@ -206,7 +206,12 @@ class SeasonalFeatures(FeatureBuilder):
     """Same-weekday-last-year demand, last year's pace at the same lead and YoY growth."""
 
     model_features = (
-        "season_ratio", "obs_ly_rel", "growth_city", "growth_nat", "pace_nat", "yoy_fc_rel",
+        "season_ratio",
+        "obs_ly_rel",
+        "growth_city",
+        "growth_nat",
+        "pace_nat",
+        "yoy_fc_rel",
     )
 
     def __init__(self, kappa: float) -> None:
@@ -278,8 +283,19 @@ class CalendarFeatures(FeatureBuilder):
     """Check-in day type from the published calendar, plus the origin weekday."""
 
     COLUMNS = (
-        "dow", "jalali_month", "jalali_day", "is_holiday", "is_off", "next_day_off", "prev_day_off",
-        "off_next3", "is_bridge", "days_to_holiday", "days_since_holiday", "is_yalda", "is_nowruz",
+        "dow",
+        "jalali_month",
+        "jalali_day",
+        "is_holiday",
+        "is_off",
+        "next_day_off",
+        "prev_day_off",
+        "off_next3",
+        "is_bridge",
+        "days_to_holiday",
+        "days_since_holiday",
+        "is_yalda",
+        "is_nowruz",
     )
     model_features = (*COLUMNS, "origin_dow")
 

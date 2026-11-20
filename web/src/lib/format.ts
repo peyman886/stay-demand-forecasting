@@ -5,6 +5,35 @@ export function fa(value: string | number): string {
   return String(value).replace(/\d/g, (d) => faDigits[Number(d)]);
 }
 
+/** Prose number: Persian digits and decimal separator, 9.8 → "۹٫۸". */
+export function faNum(x: number, digits = 0): string {
+  return fa(x.toFixed(digits)).replace(".", "٫");
+}
+
+/** Prose percentage: 0.098 → "۹٫۸٪". */
+export function faPct(x: number | null | undefined, digits = 1): string {
+  if (x == null || !Number.isFinite(x)) return "—";
+  return `${faNum(x * 100, digits)}٪`;
+}
+
+const JALALI = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "long", timeZone: "UTC" });
+const JALALI_YEAR = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "2025-11-24" → "۳ آذر" (or "۳ آذر ۱۴۰۴" with the year) */
+export function jalaliOf(iso: string, withYear = false): string {
+  return (withYear ? JALALI_YEAR : JALALI).format(new Date(`${iso}T00:00:00Z`));
+}
+
+const MONTHS_FA = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+const MONTHS_EN = ["Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar", "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand"];
+
+/** Pipeline month label → Persian: "Azar 1403" → "آذر ۱۴۰۳" */
+export function monthFa(label: string): string {
+  const [name, year] = label.split(" ");
+  const i = MONTHS_EN.indexOf(name);
+  return i < 0 ? label : `${MONTHS_FA[i]} ${fa(year)}`;
+}
+
 export function compact(n: number | null | undefined, digits = 1): string {
   if (n == null || !Number.isFinite(n)) return "—";
   const abs = Math.abs(n);
@@ -29,8 +58,7 @@ export const WEEKDAYS_FA = ["شنبه", "یکشنبه", "دوشنبه", "سه‌
 /** "1404/09/03" → "۳ آذر" */
 export function jalaliDay(jalali: string): string {
   const [, m, d] = jalali.split("/").map(Number);
-  const months = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
-  return `${fa(d)} ${months[m - 1]}`;
+  return `${fa(d)} ${MONTHS_FA[m - 1]}`;
 }
 
 export const COLORS = {

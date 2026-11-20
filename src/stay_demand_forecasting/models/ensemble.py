@@ -37,6 +37,8 @@ class MeanEnsemble(Forecaster):
         """Mean gain share over LightGBM members."""
         tables = [m.feature_importance() for m in self._members if isinstance(m, LightGBMForecaster)]
         return (
-            pl.concat(tables).group_by("feature").agg(pl.col("gain").mean(), pl.col("share").mean())
+            pl.concat(tables)
+            .group_by("feature")
+            .agg(pl.col("gain").mean(), pl.col("share").mean())
             .sort("gain", descending=True)
         )

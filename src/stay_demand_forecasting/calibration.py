@@ -52,9 +52,8 @@ class RemainingScaleCalibrator:
         return cls(float(data["factor"]), dict(data["per_fold"]))
 
 
-
-H_EDGES = (7, 14, 21)            # horizon buckets 1–7, 8–14, 15–21, 22–31
-TIER_EDGES = (100.0, 1000.0)     # city scale (base): small < 100 ≤ medium < 1000 ≤ large
+H_EDGES = (7, 14, 21)  # horizon buckets 1–7, 8–14, 15–21, 22–31
+TIER_EDGES = (100.0, 1000.0)  # city scale (base): small < 100 ≤ medium < 1000 ≤ large
 
 
 def _groups(h: np.ndarray, base: np.ndarray) -> np.ndarray:
@@ -89,13 +88,21 @@ class ConformalIntervals:
         groups = _groups(h, base)
         weights = np.maximum(y_hat, 1.0)
         return {
-            int(g): (_weighted_quantile(z[groups == g], weights[groups == g], self.lo_q),
-                     _weighted_quantile(z[groups == g], weights[groups == g], self.hi_q))
+            int(g): (
+                _weighted_quantile(z[groups == g], weights[groups == g], self.lo_q),
+                _weighted_quantile(z[groups == g], weights[groups == g], self.hi_q),
+            )
             for g in np.unique(groups)
         }
 
-    def band(self, h: np.ndarray, base: np.ndarray, obs: np.ndarray, y_hat: np.ndarray,
-             table: dict[int, tuple[float, float]] | None = None) -> tuple[np.ndarray, np.ndarray]:
+    def band(
+        self,
+        h: np.ndarray,
+        base: np.ndarray,
+        obs: np.ndarray,
+        y_hat: np.ndarray,
+        table: dict[int, tuple[float, float]] | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
         table = table or self.table
         groups = _groups(h, base)
         z_lo = np.array([table.get(int(g), (0.0, 0.0))[0] for g in groups])
@@ -111,17 +118,22 @@ class ConformalIntervals:
             lo, hi = self.band(*self._arrays(test), table=table)
             y = test["y"].to_numpy()
             inside = (y >= lo) & (y <= hi)
-            self.report.append({
-                "fold": fold,
-                "coverage_cells": float(inside.mean()),
-                "coverage_volume": float((inside * y).sum() / y.sum()),
-            })
+            self.report.append(
+                {
+                    "fold": fold,
+                    "coverage_cells": float(inside.mean()),
+                    "coverage_volume": float((inside * y).sum() / y.sum()),
+                }
+            )
         self.table = self._fit_table(rows)
         return self
 
     def save(self, path: Path) -> None:
-        payload = {"quantiles": [self.lo_q, self.hi_q], "table": {str(k): v for k, v in self.table.items()},
-                   "leave_one_fold_out": self.report}
+        payload = {
+            "quantiles": [self.lo_q, self.hi_q],
+            "table": {str(k): v for k, v in self.table.items()},
+            "leave_one_fold_out": self.report,
+        }
         path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     @classmethod

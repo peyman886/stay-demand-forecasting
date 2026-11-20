@@ -83,8 +83,9 @@ class ForecastPipeline:
             last_checkin=self.target_month.end,
             max_lead=self.settings.forecast.max_lead,
         )
-        log.info("cube %s built in %.1fs", (cube.n_cities, cube.axis.size, cube.max_lead + 1),
-                 time.perf_counter() - started)
+        log.info(
+            "cube %s built in %.1fs", (cube.n_cities, cube.axis.size, cube.max_lead + 1), time.perf_counter() - started
+        )
         return cube
 
     @cached_property
@@ -134,9 +135,13 @@ class ForecastPipeline:
         origins = self.origins()
         frame = self.snapshot_builder.build_many(origins)
         frame = LabelBuilder(self.cube).attach(frame, label_cutoff=self.settings.forecast.cutoff)
-        log.info("snapshot store: %d origins, %s rows, %d features in %.1fs",
-                 len(origins), f"{frame.height:,}", len(self.snapshot_builder.model_features),
-                 time.perf_counter() - started)
+        log.info(
+            "snapshot store: %d origins, %s rows, %d features in %.1fs",
+            len(origins),
+            f"{frame.height:,}",
+            len(self.snapshot_builder.model_features),
+            time.perf_counter() - started,
+        )
         return SnapshotStore(frame, self.settings.backtest.exclude_windows)
 
     # ------------------------------------------------------------------ models
@@ -171,9 +176,7 @@ class ForecastPipeline:
         }
 
     # ------------------------------------------------------------------ steps
-    def backtest(
-        self, factories: dict[str, ModelFactory] | None = None, holdout_only: bool = False
-    ) -> BacktestResult:
+    def backtest(self, factories: dict[str, ModelFactory] | None = None, holdout_only: bool = False) -> BacktestResult:
         folds = [f for f in self.folds if f.holdout] if holdout_only else self.folds
         bt = self.settings.backtest
         return Backtester(
@@ -186,7 +189,5 @@ class ForecastPipeline:
         train = self.store.training_rows(cutoff, bt.train_window_days, bt.min_train_base)
         test = self.store.origin_rows(cutoff, self.target_month.end)
         main = self.main_model().fit(train)
-        out = test.select("city_code", "checkin", "h", "obs", "base").with_columns(
-            y_hat=pl.Series(main.predict(test))
-        )
+        out = test.select("city_code", "checkin", "h", "obs", "base").with_columns(y_hat=pl.Series(main.predict(test)))
         return out, main

@@ -63,3 +63,32 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   log-date series artificially dropping at the end (incomplete windows) — all fixed.
 * Dashboard (Next.js static export): overview, 3D map, city explorer, EDA, model evaluation, docs with live
   source code. ECharts needs the real font family (not a CSS variable) to measure Persian text.
+
+## Stage 6 — Second full review in a real browser (done)
+
+* Clean re-run from an empty `artifacts/` (`uv run sdf all`); `ruff format` applied to 16 files that had
+  never been formatted (lint was clean, formatting was not checked before).
+* **Map basemap never rendered.** MapLibre 6 resolves its worker from `import.meta.url`; under Turbopack that
+  points into `/_next/static/chunks`, so the worker 404'd ("Worker failed to load") and only the deck.gl
+  outline was visible. Headless screenshots had hidden it. Fix: copy the worker to `public/vendor` on
+  `dev`/`build` and `setWorkerUrl()`. Also: zoom fitted to the container, legend moved off the data (above the
+  map on narrow screens, over the empty west on wide ones).
+* **Report said "classical methods give 8.28–9.49 M"** — the minimum was our own model. Now the classical range
+  (8.59–9.49 M) and the plausible range (final 8.28 M … 9.49 M) are separate template variables.
+* Wrong/misleading details fixed: hold-out shading in the dashboard fold chart had zero width (markArea from
+  a category to itself); final-model bars recoloured against the legend; P10–P90 legend swatch in ECharts'
+  default blue and its tooltip showing only P10; city-size table sorted as strings (11–50, 51+, top 10);
+  "Thursday peak is stronger in the northern provinces" contradicted the heatmap (strongest: Alborz 2.1×,
+  Isfahan, Tehran; flattest: Hormozgan) ; "largest growth" list was really "first three by volume above +30 %".
+* Persian typography made consistent: Persian digits in prose (dashboard and report), Jalali dates and Persian
+  month names on every axis, full month names instead of "Aza 02" in report charts, log-axis ticks as 1/10/100.
+* **The EDA page source was never committed**: `.gitignore` had a bare `data/` (meant for the datasets), which
+  also matched `web/src/app/data/`. A fresh clone (and the submission ZIP, built with `git archive`) had no
+  `/data` page. Anchored to `/data/`; the datasets stay ignored.
+* Dashboard JSON stored WAPEs rounded to 4 decimals, so the browser rounded twice (0.08749 → 0.0875 → "8.8 %"
+  while the report said 8.7 %); now 6 decimals. Report/PDF: legends no longer cover data, white paper in print.
+* Result: the clean run reproduced `results.csv` and `forecast.parquet` bit for bit (same hashes); hold-out
+  WAPE 9.8 %, Azar total 8,276,665. Production build (`pnpm --dir web build`) verified in the browser.
+  Known cosmetic issue: on a plain static file server Next 16 requests segment prefetch files as
+  `__next.map.__PAGE__.txt` while the export writes `__next.map/__PAGE__.txt`; the request 404s and the router
+  falls back to `index.txt`, so navigation works (one extra request per page).

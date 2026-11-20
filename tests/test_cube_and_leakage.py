@@ -26,7 +26,7 @@ def test_observed_is_sum_of_visible_cells(cube: SearchCube) -> None:
     view = cube.as_of(origin)
     o = cube.axis.index(origin)
     t = np.array([o + 1, o + 5])
-    expected = np.stack([counts[:, ti, ti - o:].sum(axis=1) for ti in t], axis=1)
+    expected = np.stack([counts[:, ti, ti - o :].sum(axis=1) for ti in t], axis=1)
     np.testing.assert_array_equal(view.observed(t), expected)
 
 
@@ -69,9 +69,10 @@ def test_labels_are_final_demand_and_null_after_cutoff(cube, cities, province_id
     known = labelled.filter(pl.col("checkin") <= LAST_LOG)
     assert known["y"].null_count() == 0
     assert (known["remaining"] >= 0).all()
-    assert labelled.filter(pl.col("checkin") > LAST_LOG)["y"].null_count() == labelled.filter(
-        pl.col("checkin") > LAST_LOG
-    ).height
+    assert (
+        labelled.filter(pl.col("checkin") > LAST_LOG)["y"].null_count()
+        == labelled.filter(pl.col("checkin") > LAST_LOG).height
+    )
     row = known.row(0, named=True)
     counts = make_counts()
     c = int(np.where(cube.city_codes == row["city_code"])[0][0])

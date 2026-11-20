@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ModelCharts } from "@/components/ModelCharts";
 import { loadModel, loadOverview } from "@/lib/data";
-import { pct } from "@/lib/format";
+import { faPct } from "@/lib/format";
 
 export const metadata = { title: "مدل و ارزیابی" };
 
@@ -23,8 +23,8 @@ export default async function ModelPage() {
         <p className="mt-3 leading-8 text-ink-2">
           برای جواب صادقانه، موقعیت «۳۰ آبان» را دوازده بار در گذشته بازسازی کردیم: آخرین روز هر ماه ایستادیم، فقط با داده‌ی تا
           آن روز آموزش دادیم و کل ماه بعد را پیش‌بینی کردیم. مدل نهایی روی ماه‌های کنار گذاشته‌شده{" "}
-          <span className="num text-ink">{pct(o.kpis.wape_holdout)}</span> <span className="ltr">WAPE</span> دارد و روی آذر ۱۴۰۳
-          به‌تنهایی <span className="num text-ink">{pct(o.kpis.wape_azar_1403)}</span>.{" "}
+          <span className="text-ink">{faPct(o.kpis.wape_holdout)}</span> <span className="ltr">WAPE</span> دارد و روی آذر ۱۴۰۳
+          به‌تنهایی <span className="text-ink">{faPct(o.kpis.wape_azar_1403)}</span>.{" "}
           <Link href="/docs/validation/" className="underline decoration-hairline underline-offset-4 hover:text-ink">
             جزئیات طراحی ارزیابی
           </Link>

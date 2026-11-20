@@ -128,8 +128,16 @@ class Backtester:
                 scored = self._score(test, fold, name, model.predict(test))
                 parts.append(scored)
                 fitted[(fold.name, name)] = model
-                log.info("fold %2d/%d %-15s %-22s WAPE %.4f  (%s train rows, %.1fs)", i, len(self._folds), fold.name,
-                         name, wape(scored["y"], scored["y_hat"]), f"{train.height:,}", time.perf_counter() - started)
+                log.info(
+                    "fold %2d/%d %-15s %-22s WAPE %.4f  (%s train rows, %.1fs)",
+                    i,
+                    len(self._folds),
+                    fold.name,
+                    name,
+                    wape(scored["y"], scored["y_hat"]),
+                    f"{train.height:,}",
+                    time.perf_counter() - started,
+                )
         return BacktestResult(pl.concat(parts, how="vertical"), fitted)
 
     @staticmethod

@@ -151,8 +151,10 @@ class Runner:
         holdout = sorted(rows.filter(pl.col("holdout"))["fold"].unique().to_list())
         intervals = ConformalIntervals(lo_q, hi_q).fit(rows, evaluate=holdout)
         intervals.save(self.interval_calibration_path)
-        log.info("conformal band, leave-one-fold-out coverage: %s",
-                 [(r["fold"], round(r["coverage_cells"], 3), round(r["coverage_volume"], 3)) for r in intervals.report])
+        log.info(
+            "conformal band, leave-one-fold-out coverage: %s",
+            [(r["fold"], round(r["coverage_cells"], 3), round(r["coverage_volume"], 3)) for r in intervals.report],
+        )
         return intervals
 
     def forecast(self) -> None:
@@ -177,8 +179,9 @@ class Runner:
         ).sort("cluster_code", "checkin")
         self._check_results(results)
         results.write_csv(self.paths.results_csv)
-        log.info("wrote %s (%d rows, total %.0f)", self.paths.results_csv, results.height,
-                 results["predicted_demand"].sum())
+        log.info(
+            "wrote %s (%d rows, total %.0f)", self.paths.results_csv, results.height, results["predicted_demand"].sum()
+        )
 
     def export(self) -> None:
         from .reporting.dashboard import DashboardExporter

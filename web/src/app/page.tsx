@@ -2,12 +2,11 @@ import Link from "next/link";
 import { AzarNights } from "@/components/AzarNights";
 import { ProvinceBars } from "@/components/ProvinceBars";
 import { loadOverview } from "@/lib/data";
-import { compact, fa, pct, signedPct } from "@/lib/format";
+import { compact, fa, faNum, faPct, signedPct } from "@/lib/format";
 
 export default async function Home() {
   const o = await loadOverview();
   const k = o.kpis;
-  const millions = (k.forecast_total / 1e6).toFixed(1);
   return (
     <div className="flex flex-col gap-12">
       <header className="max-w-4xl">
@@ -15,15 +14,14 @@ export default async function Home() {
           پیش‌بینی با داده‌ی تا {fa(30)} آبان {fa(1404)} برای {fa(k.n_cities)} شهر و {fa(k.n_days)} شب
         </p>
         <h1 className="mt-3 font-serif text-[2.6rem] font-bold leading-[1.25] text-ink sm:text-[3.4rem]">
-          آذر {fa(1404)} حدود <span className="num text-saffron-bright">{millions}M</span> جست‌وجو می‌گیرد؛{" "}
-          <span className="num">{signedPct(k.yoy)}</span> نسبت به آذر پارسال
+          آذر {fa(1404)} حدود <span className="text-saffron-bright">{faNum(k.forecast_total / 1e6, 1)} میلیون</span> جست‌وجو
+          می‌گیرد؛ {faPct(Math.abs(k.yoy), 0)} {k.yoy >= 0 ? "بیشتر" : "کمتر"} از آذر پارسال
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-9 text-ink-2">
-          تا شب {fa(30)} آبان فقط <span className="num text-turquoise">{pct(k.observed_share, 0)}</span> این تقاضا ثبت شده
+          تا شب {fa(30)} آبان فقط <span className="text-turquoise">{faPct(k.observed_share, 0)}</span> این تقاضا ثبت شده
           بود. بقیه را دو مدل <span className="ltr">LightGBM</span> سراسری (با زیان <span className="ltr">L1</span> و <span className="ltr">Tweedie</span>) از روی منحنی ورود جست‌وجوها پیش‌بینی می‌کنند؛ خطای
-          آن در backtest روی ماه‌های کنار گذاشته‌شده <span className="num text-ink">{pct(k.wape_holdout)}</span>{" "}
-          <span className="ltr">WAPE</span> است، <span className="num">{pct(k.improvement_vs_best_baseline, 0)}</span> کمتر از
-          بهترین روش کلاسیک.
+          آن در backtest روی ماه‌های کنار گذاشته‌شده <span className="text-ink">{faPct(k.wape_holdout)}</span>{" "}
+          <span className="ltr">WAPE</span> است، {faPct(k.improvement_vs_best_baseline, 0)} کمتر از بهترین روش کلاسیک.
         </p>
       </header>
 
@@ -38,7 +36,7 @@ export default async function Home() {
         <p className="mt-2 text-sm leading-7 text-muted">
           اوایل ماه تقریباً کامل ثبت شده و هرچه به یلدا نزدیک می‌شویم سهم پیش‌بینی و پهنای بازه بیشتر می‌شود. دوشنبه{" "}
           {fa(3)} آذر تنها تعطیل رسمی ماه است و شنبه و یکشنبه‌ی قبلش بین‌التعطیل‌اند. جهش خط لاجوردی در {fa(13)} آذر تعطیلی
-          پنجشنبه‌ی ۱۵ آذر پارسال است که امسال در تقویم جابه‌جا شده.
+          پنجشنبه‌ی {fa(15)} آذر پارسال است که امسال در تقویم جابه‌جا شده.
         </p>
       </section>
 

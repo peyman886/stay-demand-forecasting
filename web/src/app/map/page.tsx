@@ -1,6 +1,6 @@
 import { DemandMapClient } from "@/components/DemandMapClient";
 import { loadCities, loadOverview } from "@/lib/data";
-import { compact, fa, signedPct } from "@/lib/format";
+import { compact, fa, faPct, signedPct } from "@/lib/format";
 
 export const metadata = { title: "نقشه‌ی تقاضا" };
 
@@ -9,7 +9,11 @@ export default async function MapPage() {
   // the map only needs the summary fields; drop the per-day arrays from the payload
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const slim = cities.map(({ daily, history, ...c }) => c);
-  const growing = cities.filter((c) => (c.yoy ?? 0) > 0.3 && c.forecast > 20000).slice(0, 3);
+  const LARGE = 100_000;
+  const growing = cities
+    .filter((c) => c.yoy != null && c.forecast >= LARGE)
+    .sort((a, b) => (b.yoy ?? 0) - (a.yoy ?? 0))
+    .slice(0, 3);
   return (
     <div className="flex flex-col gap-6">
       <header className="max-w-3xl">
@@ -36,7 +40,8 @@ export default async function MapPage() {
       </section>
       {growing.length ? (
         <p className="text-sm text-muted">
-          بیشترین رشد در میان شهرهای بزرگ: {growing.map((c) => c.name_fa).join("، ")}.
+          بیشترین رشد سالانه در میان شهرهای با بیش از {fa(100)} هزار جست‌وجوی پیش‌بینی‌شده:{" "}
+          {growing.map((c) => `${c.name_fa} (${faPct(c.yoy, 0)})`).join("، ")}.
         </p>
       ) : null}
     </div>

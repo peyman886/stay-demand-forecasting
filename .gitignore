@@ -6,8 +6,9 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 
-# Data: the assignment forbids sharing the datasets — never commit them
-data/
+# Data: the assignment forbids sharing the datasets — never commit them.
+# Anchored to the root: a bare `data/` also matched web/src/app/data (the EDA page source).
+/data/
 *.csv
 !outputs/results.csv
 
@@ -20,6 +21,7 @@ web/.next/
 web/out/
 web/next-env.d.ts
 web/public/data/
+web/public/vendor/
 
 # OS / editors
 .DS_Store

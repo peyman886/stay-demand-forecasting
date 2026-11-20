@@ -3,7 +3,7 @@
 import type { EChartsOption } from "echarts";
 import { axis, EChart } from "@/components/EChart";
 import type { Eda } from "@/lib/data";
-import { COLORS, compact, pct } from "@/lib/format";
+import { COLORS, compact, jalaliOf, monthFa, pct } from "@/lib/format";
 
 const WEEK = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
 const PROVINCES_FA: Record<string, string> = {
@@ -43,7 +43,7 @@ export function EdaCharts({ eda }: { eda: Eda }) {
   const monthlyOption: EChartsOption = {
     tooltip: { trigger: "axis", valueFormatter: (v) => compact(v as number) },
     grid: { left: 56, right: 16, top: 20, bottom: 64 },
-    xAxis: { type: "category", data: monthly.map((m) => m.jalali_month), ...axis, axisLabel: { ...axis.axisLabel, rotate: 45, fontSize: 10 }, splitLine: { show: false } },
+    xAxis: { type: "category", data: monthly.map((m) => monthFa(m.jalali_month)), ...axis, axisLabel: { ...axis.axisLabel, rotate: 45, fontSize: 10 }, splitLine: { show: false } },
     yAxis: { type: "value", name: "جست‌وجو در هر روز ورود", ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: number) => compact(v, 0) } },
     series: [{
       type: "bar",
@@ -70,12 +70,12 @@ export function EdaCharts({ eda }: { eda: Eda }) {
   const compOption: EChartsOption = {
     tooltip: { trigger: "item", formatter: (p: unknown) => {
       const v = (p as { value: [number, number, number] }).value;
-      return `${months[v[1]]} · h=${v[0] + 1}<br/>دیده‌شده: <b>${pct(v[2], 0)}</b>`;
+      return `${monthFa(months[v[1]])} · h=${v[0] + 1}<br/>دیده‌شده: <b>${pct(v[2], 0)}</b>`;
     } },
     grid: { left: 120, right: 70, top: 10, bottom: 40 },
     xAxis: { type: "category", data: Array.from({ length: 30 }, (_, i) => String(i + 1)), name: "h (روز قبل از ورود)", nameLocation: "middle", nameGap: 26, ...axis, splitLine: { show: false } },
-    yAxis: { type: "category", data: months, ...axis, axisLabel: { ...axis.axisLabel, fontSize: 10 }, splitLine: { show: false } },
-    visualMap: { min: 0, max: 1, calculable: false, orient: "vertical", right: 0, top: "middle", itemHeight: 140, inRange: { color: [...BLUES].reverse() }, textStyle: { color: COLORS.muted }, formatter: (v) => pct(v as number, 0) },
+    yAxis: { type: "category", data: months.map(monthFa), ...axis, axisLabel: { ...axis.axisLabel, fontSize: 10 }, splitLine: { show: false } },
+    visualMap: { min: 0, max: 1, calculable: false, orient: "vertical", right: 0, top: "middle", itemHeight: 140, text: ["100%", "0%"], inRange: { color: [...BLUES].reverse() }, textStyle: { color: COLORS.muted } },
     series: [{ type: "heatmap", data: comp.map((r) => [r.h - 1, months.indexOf(r.month), r.share_observed]), itemStyle: { borderColor: COLORS.panel, borderWidth: 1 } }],
   };
 
@@ -83,18 +83,15 @@ export function EdaCharts({ eda }: { eda: Eda }) {
   const triDates = [...new Set(tri.map((t) => t.checkin))];
   const maxTri = Math.max(...tri.map((t) => t.searches));
   const triOption: EChartsOption = {
-    tooltip: { trigger: "item", formatter: (p: unknown) => {
-      const v = (p as { value: [number, number, number] }).value;
-      return `ورود ${triDates[v[0]]}<br/>lead ${v[1]} روز<br/>${compact(v[2])} جست‌وجو`;
-    } },
+    tooltip: { trigger: "item" },
     grid: { left: 50, right: 70, top: 10, bottom: 50 },
-    xAxis: { type: "category", data: triDates, ...axis, splitLine: { show: false }, axisLabel: { ...axis.axisLabel, fontSize: 10 } },
+    xAxis: { type: "category", data: triDates, ...axis, splitLine: { show: false }, axisLabel: { ...axis.axisLabel, fontSize: 10, formatter: (v: string) => jalaliOf(v) } },
     yAxis: { type: "category", data: Array.from({ length: 60 }, (_, i) => String(i)), name: "lead", ...axis, splitLine: { show: false } },
     visualMap: { min: 0, max: Math.log1p(maxTri), show: false, inRange: { color: [COLORS.panel, "#2f4aa3", "#6a8ae6", COLORS.saffronBright] } },
     series: [{ type: "heatmap", data: tri.map((t) => [triDates.indexOf(t.checkin), t.lead, Math.log1p(t.searches)]), progressive: 0,
       tooltip: { formatter: (p: unknown) => {
         const v = (p as { value: [number, number, number] }).value;
-        return `ورود ${triDates[v[0]]}<br/>lead ${v[1]} روز<br/>${compact(Math.expm1(v[2]))} جست‌وجو`;
+        return `ورود ${jalaliOf(triDates[v[0]])}<br/>lead ${v[1]} روز<br/>${compact(Math.expm1(v[2]))} جست‌وجو`;
       } } }],
   };
 
@@ -107,16 +104,19 @@ export function EdaCharts({ eda }: { eda: Eda }) {
     grid: { left: 100, right: 70, top: 10, bottom: 30 },
     xAxis: { type: "category", data: WEEK, ...axis, splitLine: { show: false } },
     yAxis: { type: "category", data: provinces.map((p) => PROVINCES_FA[p] ?? p), ...axis, splitLine: { show: false } },
-    visualMap: { min: 0.6, max: 1.6, orient: "vertical", right: 0, top: "middle", itemHeight: 120, inRange: { color: [COLORS.lapis, "#3a4378", COLORS.pomegranate] }, textStyle: { color: COLORS.muted } },
+    visualMap: { min: 0.6, max: 1.6, orient: "vertical", right: 0, top: "middle", itemHeight: 120, text: ["1.6×", "0.6×"], inRange: { color: [COLORS.lapis, "#3a4378", COLORS.pomegranate] }, textStyle: { color: COLORS.muted } },
     series: [{ type: "heatmap", data: eda.weekday.map((w) => [w.dow, provinces.indexOf(w.province), w.ratio]),
       label: { show: true, color: COLORS.ink, fontSize: 10, formatter: (p) => (p.value as number[])[2].toFixed(2) }, itemStyle: { borderColor: COLORS.panel, borderWidth: 2, borderRadius: 4 } }],
   };
 
   const act = eda.log_activity;
   const actOption: EChartsOption = {
-    tooltip: { trigger: "axis", valueFormatter: (v) => compact(v as number) },
+    tooltip: { trigger: "axis", formatter: (p: unknown) => {
+      const a = act[(p as { dataIndex: number }[])[0].dataIndex];
+      return `${jalaliOf(a.log_date, true)}<br/>${compact(a.searches)} جست‌وجو${a.anomaly ? " · روز غیرعادی" : ""}`;
+    } },
     dataZoom: [{ type: "inside" }],
-    xAxis: { type: "category", data: act.map((a) => a.log_date), ...axis, splitLine: { show: false } },
+    xAxis: { type: "category", data: act.map((a) => a.log_date), ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: string) => jalaliOf(v, true) }, splitLine: { show: false } },
     yAxis: { type: "value", ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: number) => compact(v, 0) } },
     series: [
       { name: "جست‌وجو در روز", type: "line", symbol: "none", lineStyle: { color: COLORS.lapis, width: 1.3 }, itemStyle: { color: COLORS.lapis }, data: act.map((a) => a.searches) },
@@ -156,7 +156,7 @@ export function EdaCharts({ eda }: { eda: Eda }) {
         <EChart option={triOption} height={420} ariaLabel="مثلث تاریخ ورود در lead" />
       </Panel>
       <div className="grid gap-8 xl:grid-cols-2">
-        <Panel title="روز هفته در هر استان" note="تقاضای هر روز ورود نسبت به میانگین هفته. پنجشنبه همه‌جا اوج است؛ در استان‌های شمالی شدیدتر.">
+        <Panel title="روز هفته در هر استان" note="تقاضای هر روز ورود نسبت به میانگین هفته. پنجشنبه همه‌جا اوج است ولی شدتش فرق می‌کند: در البرز ۲٫۱ برابر میانگین و در اصفهان و تهران حدود ۱٫۶ تا ۱٫۷؛ در هرمزگان (کیش و قشم) الگوی هفتگی تقریباً صاف است.">
           <EChart option={wkOption} height={340} ariaLabel="اثر روز هفته به تفکیک استان" />
         </Panel>
         <Panel title="تمرکز تقاضا" note="سهم تجمعی جست‌وجوها بر حسب رتبه‌ی شهر (۸۰ شهر اول). WAPE وزن‌دار است؛ پس دقت روی همین چند ده شهر تقریباً کل نمره است.">

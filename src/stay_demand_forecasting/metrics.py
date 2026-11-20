@@ -58,8 +58,11 @@ def summarize(
 def horizon_bucket(h: pl.Expr) -> pl.Expr:
     """Lead-time buckets used in every breakdown."""
     return (
-        pl.when(h <= 7).then(pl.lit("01-07"))
-        .when(h <= 14).then(pl.lit("08-14"))
-        .when(h <= 21).then(pl.lit("15-21"))
+        pl.when(h <= 7)
+        .then(pl.lit("01-07"))
+        .when(h <= 14)
+        .then(pl.lit("08-14"))
+        .when(h <= 21)
+        .then(pl.lit("15-21"))
         .otherwise(pl.lit("22-31"))
     )

@@ -13,14 +13,18 @@ def _rows(n_folds: int = 4, n: int = 4000, under: float = 0.9, seed: int = 0) ->
         obs = rng.uniform(0, 100, n)
         remaining = rng.gamma(2.0, 50.0, n)
         noise = rng.normal(1.0, 0.15, n)
-        frames.append(pl.DataFrame({
-            "fold": [f"F{f}"] * n,
-            "h": rng.integers(1, 31, n),
-            "base": rng.uniform(1, 3000, n),
-            "obs": obs,
-            "y": obs + remaining * noise,
-            "y_hat": obs + under * remaining,
-        }))
+        frames.append(
+            pl.DataFrame(
+                {
+                    "fold": [f"F{f}"] * n,
+                    "h": rng.integers(1, 31, n),
+                    "base": rng.uniform(1, 3000, n),
+                    "obs": obs,
+                    "y": obs + remaining * noise,
+                    "y_hat": obs + under * remaining,
+                }
+            )
+        )
     return pl.concat(frames)
 
 

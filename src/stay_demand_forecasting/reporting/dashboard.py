@@ -31,8 +31,9 @@ class DashboardExporter:
         }
         for name, payload in payloads.items():
             path = out_dir / name
-            path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str),
-                            encoding="utf-8")
+            path.write_text(
+                json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str), encoding="utf-8"
+            )
             log.info("dashboard: %s (%.0f KB)", path.name, path.stat().st_size / 1024)
 
     # ------------------------------------------------------------------ pages
@@ -42,14 +43,27 @@ class DashboardExporter:
             "generated_at": datetime.now().isoformat(timespec="seconds"),
             "cutoff": str(self._settings.forecast.cutoff),
             "cutoff_jalali": jalali_label(self._settings.forecast.cutoff),
-            "target": {"name": b.target.name, "name_fa": b.target.name_fa,
-                       "start": str(b.target.start), "end": str(b.target.end)},
+            "target": {
+                "name": b.target.name,
+                "name_fa": b.target.name_fa,
+                "start": str(b.target.start),
+                "end": str(b.target.end),
+            },
             "kpis": b.kpis,
             "daily": b.to_records(b.daily_forecast.drop("ly", "h_bucket", "lo", "mid", "hi", strict=False)),
             "provinces": b.to_records(b.province_forecast),
             "top_cities": b.to_records(
-                b.city_forecast.head(15).select("city_code", "name_fa", "name_en", "province_fa", "forecast",
-                                                "observed", "azar_1403", "yoy", "share")
+                b.city_forecast.head(15).select(
+                    "city_code",
+                    "name_fa",
+                    "name_en",
+                    "province_fa",
+                    "forecast",
+                    "observed",
+                    "azar_1403",
+                    "yoy",
+                    "share",
+                )
             ),
         }
 
@@ -62,17 +76,44 @@ class DashboardExporter:
             code = city["city_code"]
             fc = f.filter(pl.col("city_code") == code)
             hist = daily_hist.get(code, {})
-            rows.append({
-                **{k: city[k] for k in ("city_code", "name_fa", "name_en", "province_fa", "province_en",
-                                        "province_code", "lat", "long")},
-                **{k: _num(city[k]) for k in ("forecast", "observed", "azar_1403", "azar_1402", "aban_1404",
-                                              "yoy", "pace", "share", "volume_365")},
-                "daily": {
-                    "obs": _arr(fc["obs"]), "y_hat": _arr(fc["y_hat"]),
-                    "q_lo": _arr(fc["p10"]), "q_hi": _arr(fc["p90"]),
-                },
-                "history": hist,
-            })
+            rows.append(
+                {
+                    **{
+                        k: city[k]
+                        for k in (
+                            "city_code",
+                            "name_fa",
+                            "name_en",
+                            "province_fa",
+                            "province_en",
+                            "province_code",
+                            "lat",
+                            "long",
+                        )
+                    },
+                    **{
+                        k: _num(city[k])
+                        for k in (
+                            "forecast",
+                            "observed",
+                            "azar_1403",
+                            "azar_1402",
+                            "aban_1404",
+                            "yoy",
+                            "pace",
+                            "share",
+                            "volume_365",
+                        )
+                    },
+                    "daily": {
+                        "obs": _arr(fc["obs"]),
+                        "y_hat": _arr(fc["y_hat"]),
+                        "q_lo": _arr(fc["p10"]),
+                        "q_hi": _arr(fc["p90"]),
+                    },
+                    "history": hist,
+                }
+            )
         return {
             "dates": [str(d) for d in b.target.dates()],
             "jalali": [jalali_label(d) for d in b.target.dates()],
@@ -86,9 +127,7 @@ class DashboardExporter:
         start = cutoff - timedelta(days=days - 1)
         hist = self._bundle.eda("city_daily")
         recent = hist.filter(pl.col("checkin") >= start)
-        ly = hist.filter(
-            pl.col("checkin").is_between(start - timedelta(days=364), cutoff + timedelta(days=30 - 364))
-        )
+        ly = hist.filter(pl.col("checkin").is_between(start - timedelta(days=364), cutoff + timedelta(days=30 - 364)))
         out: dict[int, dict[str, list[float]]] = {}
         for (code,), grp in recent.group_by("city_code"):
             out[int(code)] = {"y": _arr(grp.sort("checkin")["y"])}
@@ -147,7 +186,9 @@ def _num(v) -> float | None:
     if v is None:
         return None
     v = float(v)
-    return round(v, 4) if np.isfinite(v) else None
+    # 6 decimals (as ResultBundle.to_records): WAPEs are shown to 0.1 %, and rounding twice (to 4 decimals
+    # here, then in the browser) can flip the last digit (0.08749… → 0.0875 → "8.8%" instead of "8.7%").
+    return round(v, 6) if np.isfinite(v) else None
 
 
 def _arr(series: pl.Series, digits: int = 2) -> list[float]:

@@ -4,7 +4,7 @@ import type { EChartsOption } from "echarts";
 import { useEffect, useMemo, useState } from "react";
 import { axis, EChart } from "@/components/EChart";
 import type { CitiesPayload, City } from "@/lib/data";
-import { COLORS, compact, fa, pct, signedPct } from "@/lib/format";
+import { COLORS, compact, fa, jalaliOf, pct, signedPct } from "@/lib/format";
 
 function codeFromUrl(cities: City[]): number | null {
   const q = Number(new URLSearchParams(window.location.search).get("c"));
@@ -50,35 +50,50 @@ export function CityExplorer({ data }: { data: CitiesPayload }) {
   const hist = city.history.y ?? [];
   const lastYear = city.history.y_last_year ?? [];
 
+  const BAND = "بازه‌ی P10–P90";
+  const BAND_FILL = "rgba(225,74,98,0.16)";
+  type AxisParam = { dataIndex: number; seriesName: string; marker: string; value: number | null };
+  const tooltipFormatter = (raw: unknown) => {
+    const params = raw as AxisParam[];
+    const i = params[0]?.dataIndex ?? 0;
+    const rows = params
+      .filter((p) => p.seriesName !== BAND && p.value != null)
+      .map((p) => `${p.marker}${p.seriesName}: <b>${compact(p.value)}</b>`);
+    const k = i - nHist;
+    if (k >= 0) rows.push(`<span style="color:${COLORS.muted}">${BAND}: ${compact(city.daily.q_lo[k])} تا ${compact(city.daily.q_hi[k])}</span>`);
+    return [jalaliOf(axisDates[i]), ...rows].join("<br/>");
+  };
+
   const option: EChartsOption = {
     grid: { left: 56, right: 20, top: 44, bottom: 60 },
     legend: {
       top: 0,
       right: 0,
-      data: ["تقاضای واقعی", "پارسال (همان روز هفته)", "ثبت‌شده تا ۳۰ آبان", "پیش‌بینی", "بازه‌ی P10–P90"],
+      data: ["تقاضای واقعی", "پارسال (همان روز هفته)", "ثبت‌شده تا ۳۰ آبان", "پیش‌بینی", BAND],
     },
-    tooltip: { trigger: "axis", valueFormatter: (v) => compact(v as number) },
-    dataZoom: [{ type: "inside", start: 45, end: 100 }, { type: "slider", height: 18, bottom: 8, start: 45, end: 100, borderColor: COLORS.hairline, textStyle: { color: COLORS.muted } }],
-    xAxis: { type: "category", data: axisDates, ...axis, splitLine: { show: false } },
+    tooltip: { trigger: "axis", formatter: tooltipFormatter },
+    dataZoom: [{ type: "inside", start: 45, end: 100 }, { type: "slider", height: 18, bottom: 8, start: 45, end: 100, borderColor: COLORS.hairline, textStyle: { color: COLORS.muted }, labelFormatter: (_: number, v: string) => jalaliOf(v) }],
+    xAxis: { type: "category", data: axisDates, ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: string) => jalaliOf(v) }, splitLine: { show: false } },
     yAxis: { type: "value", ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: number) => compact(v, 0) } },
     series: [
       {
-        name: "بازه‌ی P10–P90",
+        name: BAND,
         type: "line",
         stack: "band",
         symbol: "none",
         lineStyle: { opacity: 0 },
+        itemStyle: { color: "rgba(225,74,98,0.45)" }, // legend swatch
         data: pad(city.daily.q_lo, nHist, 0),
       },
       {
-        name: "بازه‌ی P10–P90",
+        name: BAND,
         type: "line",
         stack: "band",
         symbol: "none",
         lineStyle: { opacity: 0 },
-        areaStyle: { color: "rgba(225,74,98,0.16)" },
+        itemStyle: { color: "rgba(225,74,98,0.45)" },
+        areaStyle: { color: BAND_FILL },
         data: pad(city.daily.q_hi.map((v, i) => v - city.daily.q_lo[i]), nHist, 0),
-        tooltip: { show: false },
       },
       {
         name: "پارسال (همان روز هفته)",

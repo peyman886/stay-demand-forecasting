@@ -17,25 +17,26 @@ from .cube import SearchCube
 
 @dataclass(frozen=True)
 class EdaTables:
-    daily: pl.DataFrame          # national demand per check-in date
-    monthly: pl.DataFrame        # demand per Jalali check-in month
-    lead_profile: pl.DataFrame   # share of searches per lead time
-    completion: pl.DataFrame     # Jalali month × horizon → share already observed
-    pace: pl.DataFrame           # cumulative observed demand of Azar 1402/1403/1404 before month start
+    daily: pl.DataFrame  # national demand per check-in date
+    monthly: pl.DataFrame  # demand per Jalali check-in month
+    lead_profile: pl.DataFrame  # share of searches per lead time
+    completion: pl.DataFrame  # Jalali month × horizon → share already observed
+    pace: pl.DataFrame  # cumulative observed demand of Azar 1402/1403/1404 before month start
     concentration: pl.DataFrame  # city ranking with cumulative share
-    weekday: pl.DataFrame        # check-in weekday uplift by province
-    log_activity: pl.DataFrame   # searches per log date with anomaly ratio
-    triangle: pl.DataFrame       # check-in × lead matrix (recent window, national)
-    cities: pl.DataFrame         # per-city summary
-    city_daily: pl.DataFrame     # final demand per city and check-in (last 500 days)
+    weekday: pl.DataFrame  # check-in weekday uplift by province
+    log_activity: pl.DataFrame  # searches per log date with anomaly ratio
+    triangle: pl.DataFrame  # check-in × lead matrix (recent window, national)
+    cities: pl.DataFrame  # per-city summary
+    city_daily: pl.DataFrame  # final demand per city and check-in (last 500 days)
 
     def as_dict(self) -> dict[str, pl.DataFrame]:
         return dict(self.__dict__)
 
 
 class EdaAnalyzer:
-    def __init__(self, cube: SearchCube, cities: pl.DataFrame, calendar: pl.DataFrame, cutoff: date,
-                 target: JalaliMonth) -> None:
+    def __init__(
+        self, cube: SearchCube, cities: pl.DataFrame, calendar: pl.DataFrame, cutoff: date, target: JalaliMonth
+    ) -> None:
         self._cube = cube
         self._cities = cities  # enriched (names, provinces), ordered like the cube
         self._calendar = calendar
@@ -93,7 +94,8 @@ class EdaAnalyzer:
         frame = pl.concat([frame, azar], how="diagonal").with_columns(pl.col("checkin").cast(pl.Date))
         return self._jalali_cols(frame).join(
             self._calendar.select(pl.col("date").alias("checkin"), "dow", "is_holiday", "is_off"),
-            on="checkin", how="left",
+            on="checkin",
+            how="left",
         )
 
     def monthly(self) -> pl.DataFrame:
@@ -108,8 +110,9 @@ class EdaAnalyzer:
 
     def lead_profile(self) -> pl.DataFrame:
         last = self._cube.axis.index(self._cutoff)
-        counts = np.diff(-self._view.tail(np.arange(last + 1)[:, None], np.arange(self._cube.max_lead + 2)[None, :]),
-                         axis=2)  # (C, T, L+1) recovered from tail sums
+        counts = np.diff(
+            -self._view.tail(np.arange(last + 1)[:, None], np.arange(self._cube.max_lead + 2)[None, :]), axis=2
+        )  # (C, T, L+1) recovered from tail sums
         by_lead = counts.sum(axis=(0, 1))
         recent = counts[:, -365:, :].sum(axis=(0, 1))
         return pl.DataFrame(
@@ -131,10 +134,14 @@ class EdaAnalyzer:
             [pl.Series(f"h{k}", observed[:, k - 1]) for k in h]
         )
         agg = frame.group_by("month", maintain_order=True).agg(pl.all().sum())
-        return agg.unpivot(index=["month", "final"], variable_name="h", value_name="observed").with_columns(
-            h=pl.col("h").str.slice(1).cast(pl.Int32),
-            share_observed=pl.col("observed") / pl.col("final"),
-        ).select("month", "h", "share_observed")
+        return (
+            agg.unpivot(index=["month", "final"], variable_name="h", value_name="observed")
+            .with_columns(
+                h=pl.col("h").str.slice(1).cast(pl.Int32),
+                share_observed=pl.col("observed") / pl.col("final"),
+            )
+            .select("month", "h", "share_observed")
+        )
 
     def pace(self) -> pl.DataFrame:
         """Cumulative observed demand for each Azar (whole month) as a function of days before its start."""
@@ -180,8 +187,9 @@ class EdaAnalyzer:
 
     def log_activity(self) -> pl.DataFrame:
         last = self._cube.axis.index(self._cutoff)
-        counts = np.diff(-self._view.tail(np.arange(last + 1)[:, None], np.arange(self._cube.max_lead + 2)[None, :]),
-                         axis=2).sum(0)  # (T, L+1)
+        counts = np.diff(
+            -self._view.tail(np.arange(last + 1)[:, None], np.arange(self._cube.max_lead + 2)[None, :]), axis=2
+        ).sum(0)  # (T, L+1)
         start = self._cube.axis.start
         acc: dict[date, float] = {}
         for t in range(counts.shape[0]):
