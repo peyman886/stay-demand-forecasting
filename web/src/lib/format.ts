@@ -19,9 +19,23 @@ export function faPct(x: number | null | undefined, digits = 1): string {
 const JALALI = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "long", timeZone: "UTC" });
 const JALALI_YEAR = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+const JALALI_MONTH_YEAR = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/**
+ * Right-to-left isolate (RLI … PDI). Charts are laid out left-to-right, so a label that mixes Persian with
+ * Latin words or digits ("پایه: یک LightGBM با L1", "۱۰ آبان ۱۴۰۲") would otherwise render in the wrong order.
+ * Harmless inside RTL HTML.
+ */
+export const isolate = (s: string) => `⁧${s}⁩`;
+
 /** "2025-11-24" → "۳ آذر" (or "۳ آذر ۱۴۰۴" with the year) */
 export function jalaliOf(iso: string, withYear = false): string {
-  return (withYear ? JALALI_YEAR : JALALI).format(new Date(`${iso}T00:00:00Z`));
+  return isolate((withYear ? JALALI_YEAR : JALALI).format(new Date(`${iso}T00:00:00Z`)));
+}
+
+/** "2025-11-24" → "آذر ۱۴۰۴" */
+export function jalaliMonthOf(iso: string): string {
+  return isolate(JALALI_MONTH_YEAR.format(new Date(`${iso}T00:00:00Z`)));
 }
 
 const MONTHS_FA = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
@@ -60,20 +74,3 @@ export function jalaliDay(jalali: string): string {
   const [, m, d] = jalali.split("/").map(Number);
   return `${fa(d)} ${MONTHS_FA[m - 1]}`;
 }
-
-export const COLORS = {
-  turquoise: "#1c9a8e",
-  pomegranate: "#e14a62",
-  lapis: "#6a78e6",
-  saffron: "#bf8016",
-  saffronBright: "#f2b546",
-  magenta: "#c25fb0",
-  ink: "#eef0f8",
-  ink2: "#b3b9d3",
-  muted: "#7b84a8",
-  hairline: "#2a3363",
-  panel: "#161d40",
-  panel2: "#1d2550",
-};
-
-export const SERIES = [COLORS.turquoise, COLORS.pomegranate, COLORS.lapis, COLORS.saffron, COLORS.magenta];

@@ -65,18 +65,43 @@ function extractBlock(code: string, name: string) {
   return lines.slice(start, end).join("\n");
 }
 
+const processor = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkMath)
+  .use(remarkRehype)
+  .use(rehypeSlug)
+  .use(rehypeKatex)
+  // both themes are emitted; globals.css switches to the dark one under html[data-theme="dark"]
+  .use(rehypePrettyCode, { theme: { light: "github-light", dark: "github-dark-dimmed" }, keepBackground: true })
+  .use(rehypeStringify);
+
+export type DocBlock = { kind: "html"; html: string } | { kind: "figure"; id: string };
+export type DocHeading = { id: string; text: string };
+
+const FIGURE_MARKER = /^\{\{figure:([\w-]+)\}\}\s*$/m;
+
+/**
+ * A chapter as a list of blocks: rendered markdown, interleaved with `{{figure:id}}` charts that the
+ * page renders as live components. The leading `# title` is returned separately.
+ */
 export async function renderDoc(slug: string) {
   const raw = await fs.readFile(await fileForSlug(slug), "utf8");
-  const markdown = await inlineSources(raw);
-  const html = await unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkMath)
-    .use(remarkRehype)
-    .use(rehypeSlug)
-    .use(rehypeKatex)
-    .use(rehypePrettyCode, { theme: "github-dark-dimmed", keepBackground: true })
-    .use(rehypeStringify)
-    .process(markdown);
-  return { title: parseTitle(raw, slug), html: String(html) };
+  const body = (await inlineSources(raw)).replace(/^# .*$/m, "");
+  const parts = body.split(new RegExp(FIGURE_MARKER.source, "gm"));
+  const blocks: DocBlock[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 1) {
+      blocks.push({ kind: "figure", id: parts[i] });
+    } else if (parts[i].trim()) {
+      blocks.push({ kind: "html", html: String(await processor.process(parts[i])) });
+    }
+  }
+  const headings: DocHeading[] = blocks.flatMap((b) =>
+    b.kind === "html"
+      ? [...b.html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1], text: m[2].replace(/<[^>]+>/g, "") }))
+      : [],
+  );
+  const words = raw.replace(/```[\s\S]*?```/g, "").split(/\s+/).length;
+  return { title: parseTitle(raw, slug), blocks, headings, minutes: Math.max(2, Math.round(words / 180)) };
 }

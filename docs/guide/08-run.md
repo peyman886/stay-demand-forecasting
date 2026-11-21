@@ -35,7 +35,7 @@ uv run sdf --data-dir ../datasets all
 | `outputs/report.html` و `report.pdf` | گزارش فنی |
 | `requirements.txt` | خروجی `uv export` از lockfile |
 | `artifacts/` | جدول‌های EDA، پیش‌بینی‌های backtest، اهمیت ویژگی‌ها |
-| `web/public/data/*.json` | داده‌ی داشبورد |
+| `web/public/data/*.json` | داده‌ی داشبورد (پنج فایل؛ فصل «داشبورد و گزارش») |
 
 ## داشبورد
 
@@ -45,6 +45,10 @@ pnpm install
 pnpm dev          # http://localhost:3000
 pnpm build        # خروجی static در web/out
 ```
+
+`dev` و `build` اول worker نقشه را به `public/vendor` کپی می‌کنند (فصل «داشبورد و گزارش»). داشبورد داده‌اش را از
+`web/public/data/*.json` می‌خواند، پس قبلش باید `uv run sdf all` (یا فقط `uv run sdf export`) اجرا شده باشد.
+تم روشن یا تیره از پایین منوی کناری انتخاب می‌شود و جست‌وجوی سریع شهرها و صفحه‌ها با <bdi>Ctrl+K</bdi> باز می‌شود.
 
 ## تنظیمات
 

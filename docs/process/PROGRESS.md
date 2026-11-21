@@ -92,3 +92,31 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   Known cosmetic issue: on a plain static file server Next 16 requests segment prefetch files as
   `__next.map.__PAGE__.txt` while the export writes `__next.map/__PAGE__.txt`; the request 404s and the router
   falls back to `index.txt`, so navigation works (one extra request per page).
+
+## Stage 7 — Dashboard and docs, complete edition (done)
+
+* **Light and dark themes** ("Azar morning" / "Yalda night"), user choice or system, stored in localStorage and
+  applied by an inline `<head>` script before first paint. Both five-hue series palettes pass the dataviz validator
+  (CVD separation, chroma, 3:1 contrast) on their own chart surface; small coloured text uses darker variants.
+  Charts read the theme through `usePalette()`, the map switches basemap (Dark Matter / Positron).
+* **Every finding has its chart in the docs.** Charts became one component each (`web/src/components/charts/`),
+  registered by id in `lib/figures.ts` with title, caption and data selector; a chapter embeds one with
+  `{{figure:id}}`. 30 figures, numbered per chapter, linking to the same chart on the dashboard.
+* New charts from data that was computed but never shown: ablation heatmap, per-fold calibration factors, conformal
+  band widths (12 groups), fold timeline with the war window, backtest replay of all 12 folds (national daily
+  forecast vs actual), pace per Azar day at equal horizon, validation checklist, triangulation, observed share
+  per night, completion curves, weekday error, tiers and coverage as charts. Exported by `DashboardExporter`
+  (`model.json`, `eda.json`) plus a 27 KB `index.json` for search.
+* Interactive explainers: the as-of triangle with an origin slider (cells logged after the origin fade out; O/R
+  split shown live), the pipeline and snapshot diagrams (SVG, theme-aware).
+* Two new chapters: "داشبورد و گزارش" (how this site and the report are built) and a glossary; every chapter got
+  a "in this chapter" index, reading time, and copy buttons on code.
+* Dashboard features: quick search (Ctrl+K / "/") over cities, pages and chapters; map click → city; map colour by
+  share already logged; city explorer province filter, sort, CSV download; in-page section menus.
+* Found while verifying in the browser: mixed Persian/Latin chart labels rendered in the wrong order inside the
+  LTR chart canvas ("L1 با LightGBM پایه: یک") → Unicode right-to-left isolates on labels and legends; the search
+  dialog rendered under the page (sticky sidebar = own stacking context) → portal; RTL scroll boxes hid the start
+  of LTR diagrams; heatmap without visualMap on the hidden layer. Docs text that contradicted the code was fixed
+  (chapter 2 said the war days were not removed; they are excluded from training).
+* Claims added to captions were checked against the data first (e.g. final model beats the best classical method
+  in all 12 folds; bias < 8 % in 9 of 12; Hormozgan 44 % vs Mazandaran 27 % logged by the cutoff).

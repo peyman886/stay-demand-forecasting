@@ -32,16 +32,11 @@ stay-demand-forecasting/
 
 ## جریان داده
 
-```text
-CSV files → CsvDataLoader → DataValidator → SearchCube [city × checkin × lead]
-                                                 │
-                    as_of(origin) → AsOfView → FeatureBuilders → snapshot (one origin)
-                                                 │
-                              LabelBuilder → y and R (complete check-ins only)
+سه لایه: داده‌ی خام یک‌بار خوانده، چک و به مکعب تبدیل می‌شود؛ برای هر origin یک view محدود به گذشته ساخته و
+ویژگی‌ها از آن خوانده می‌شوند (برچسب‌ها جدا، از داده‌ی کامل)؛ و در لایه‌ی آخر همان snapshotها هم backtest را
+می‌سازند و هم مدل نهایی را. خروجی‌ها (results.csv، گزارش و JSON همین داشبورد) همه از یک اجرا می‌آیند.
 
-snapshots → SnapshotStore → Backtester (12 monthly folds) → calibration → metrics
-                          └→ final fit on everything known at 30 Aban → results.csv
-```
+{{figure:pipeline}}
 
 ## چرا یک «مکعب» عددی؟
 
@@ -69,6 +64,13 @@ Polars برای خواندن و تجمیع داده‌ی جدولی استفاد
 خانه‌ی `(t, ℓ)` یعنی جست‌وجویی که در روز `t − ℓ` ثبت شده. این خانه در origin `o` فقط وقتی دیده می‌شود که
 `t − ℓ ≤ o`. کلاس `AsOfView` این قاعده را روی **هر** خواندن چک می‌کند و در غیر این صورت `LeakageError` می‌دهد.
 FeatureBuilderها هیچ‌وقت خود مکعب را نمی‌بینند؛ فقط view را می‌گیرند.
+
+شکل زیر همین قاعده روی داده‌ی واقعی است (برای خوانایی، جمع ملیِ مکعب). origin را با لغزنده جابه‌جا کنید: هر خانه‌ای
+که بعد از origin ثبت شده کم‌رنگ می‌شود. مرز، خط‌چینِ مورب است (همه‌ی خانه‌های روی آن در خودِ روز origin ثبت شده‌اند).
+برای تاریخ‌های ورودِ بعد از origin، بالای خط‌چین O است (معلوم) و پایین آن R (هدف پیش‌بینی). عددی که زیر لغزنده
+نمایش داده می‌شود سهم O و R برای همان ورودهاست؛ با نزدیک شدن origin به یک تاریخ، سهم O بالا می‌رود.
+
+{{figure:search-triangle}}
 
 {{source:cube.py#AsOfView}}
 

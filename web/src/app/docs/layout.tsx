@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listDocs } from "@/lib/docs";
+import { fa } from "@/lib/format";
 
 export default async function DocsLayout({ children }: LayoutProps<"/docs">) {
   const docs = await listDocs();
@@ -17,7 +18,7 @@ export default async function DocsLayout({ children }: LayoutProps<"/docs">) {
                 href={`/docs/${d.slug}/`}
                 className="flex gap-2 rounded-lg px-2 py-1.5 text-sm text-ink-2 hover:bg-panel-2 hover:text-ink"
               >
-                <span className="num w-5 shrink-0 text-muted">{i + 1}</span>
+                <span className="w-5 shrink-0 text-muted">{fa(i + 1)}</span>
                 <span>{d.title}</span>
               </Link>
             </li>

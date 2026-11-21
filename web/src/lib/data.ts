@@ -110,7 +110,46 @@ export type Eda = {
   weekday: { province: string; dow: number; ratio: number }[];
   log_activity: { log_date: string; searches: number; ratio: number | null; anomaly: boolean | null }[];
   triangle: { checkin: string; lead: number; searches: number }[];
+  validation: { ok: boolean; check: string; detail: string }[];
+  pace_by_h: PaceByH[];
 };
+
+/** National O at the cutoff per Azar day: 1404 vs 1403 at the same horizon. */
+export type PaceByH = { h: number; obs_1404: number; obs_1403: number; y_1403: number; ratio: number };
+
+export type FoldMeta = {
+  fold: string;
+  fold_start: string;
+  test_end: string;
+  origin: string;
+  holdout: boolean;
+  cells: number;
+  train_start: string;
+};
+
+export type ReplayFold = {
+  fold: string;
+  fold_start: string;
+  holdout: boolean;
+  dates: string[];
+  y: number[];
+  obs: number[];
+  models: Record<string, number[]>;
+};
+
+export type Ablation = {
+  rows: { variant: string; fold: string; wape: number; bias: number }[];
+  summary: { variant: string; wape_all: number; wape_no_war: number }[];
+};
+
+export type Conformal = {
+  quantiles: [number, number];
+  groups: { h_bucket: string; tier: number; tier_label: string; z_lo: number; z_hi: number }[];
+};
+
+export type Triangulation = { model: string; total: number; label: string; wape_holdout: number; bias_holdout: number }[];
+
+export type IndexEntry = { c: number; n: string; e: string; p: string; f: number };
 
 export type ModelPayload = {
   labels: Record<string, string>;
@@ -123,10 +162,28 @@ export type ModelPayload = {
   importance: { feature: string; share: number; sd: number | null }[];
   coverage: { fold: string; coverage_cells: number; coverage_volume: number }[];
   aggregation?: { keep_top: number; n_clusters: number; wape: number }[];
+  triangulation: Triangulation;
+  calibration: { factor: number; per_fold: Record<string, number> };
+  conformal: Conformal;
+  ablation: Ablation;
+  fold_meta: FoldMeta[];
+  backtest_daily: ReplayFold[];
   settings: Record<string, unknown>;
 };
+
+/** The search triangle as a compact matrix: values[lead][checkin index]. */
+export type TriangleGrid = { dates: string[]; values: number[][] };
+
+export function triangleGrid(rows: Eda["triangle"]): TriangleGrid {
+  const dates = [...new Set(rows.map((r) => r.checkin))].sort();
+  const index = new Map(dates.map((d, i) => [d, i]));
+  const values = Array.from({ length: 60 }, () => new Array<number>(dates.length).fill(0));
+  for (const r of rows) values[r.lead][index.get(r.checkin)!] = r.searches;
+  return { dates, values };
+}
 
 export const loadOverview = () => read<Overview>("overview.json");
 export const loadCities = () => read<CitiesPayload>("cities.json");
 export const loadEda = () => read<Eda>("eda.json");
 export const loadModel = () => read<ModelPayload>("model.json");
+export const loadIndex = () => read<IndexEntry[]>("index.json");

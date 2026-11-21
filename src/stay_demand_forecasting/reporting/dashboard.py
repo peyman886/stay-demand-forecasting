@@ -10,10 +10,14 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from ..calibration import H_EDGES, TIER_EDGES
 from ..config import Settings
-from .results import MODEL_LABELS, ResultBundle, jalali_label
+from .results import FINAL, MODEL_LABELS, ResultBundle, jalali_label
 
 log = logging.getLogger(__name__)
+
+# models shown in the backtest replay (national daily forecast vs actual, per fold)
+REPLAY_MODELS = (FINAL, "lightgbm", "multiplicative_pickup", "additive_pickup", "yoy_seasonal", "seasonal_naive")
 
 
 class DashboardExporter:
@@ -28,6 +32,7 @@ class DashboardExporter:
             "cities.json": self._cities(),
             "eda.json": self._eda(),
             "model.json": self._model(),
+            "index.json": self._index(),
         }
         for name, payload in payloads.items():
             path = out_dir / name
@@ -154,7 +159,34 @@ class DashboardExporter:
             "weekday": b.to_records(b.eda("weekday")),
             "log_activity": b.to_records(b.eda("log_activity")),
             "triangle": b.to_records(b.eda("triangle")),
+            "validation": self._validation(),
+            "pace_by_h": self._pace_by_h(),
         }
+
+    def _validation(self) -> list[dict]:
+        """The DataValidator checks as written by the `validate` step (artifacts/validation.md)."""
+        path = self._bundle.paths.root / "validation.md"
+        if not path.exists():
+            return []
+        rows = []
+        for line in path.read_text(encoding="utf-8").splitlines()[2:]:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 3:
+                rows.append({"ok": cells[0] == "✅", "check": cells[1], "detail": cells[2]})
+        return rows
+
+    def _pace_by_h(self) -> list[dict]:
+        """National O at the cutoff per Azar day: 1404 (real cutoff) vs 1403 (its own cutoff, same horizon)."""
+        b = self._bundle
+        now = b.forecast.group_by("h").agg(obs_1404=pl.col("obs").sum())
+        last = (
+            b.predictions.filter((pl.col("fold") == "Azar 1403") & (pl.col("model") == "observed_only"))
+            .group_by("h")
+            .agg(obs_1403=pl.col("obs").sum(), y_1403=pl.col("y").sum())
+        )
+        return b.to_records(
+            now.join(last, on="h", how="left").with_columns(ratio=pl.col("obs_1404") / pl.col("obs_1403")).sort("h")
+        )
 
     def _model(self) -> dict:
         b = self._bundle
@@ -169,8 +201,103 @@ class DashboardExporter:
             "importance": b.to_records(b.importance_summary.head(25)),
             "coverage": b.to_records(b.coverage),
             "aggregation": b.to_records(b.aggregation),
+            "triangulation": b.to_records(b.triangulation),
+            "calibration": json.loads((b.paths.backtest / "calibration.json").read_text(encoding="utf-8")),
+            "conformal": self._conformal(),
+            "ablation": self._ablation(),
+            "fold_meta": self._fold_meta(),
+            "backtest_daily": self._backtest_daily(),
             "settings": self._settings_summary(),
         }
+
+    def _fold_meta(self) -> list[dict]:
+        """One row per fold: origin, test window and training start (expanding window)."""
+        b = self._bundle
+        meta = (
+            b.predictions.group_by("fold", "fold_start", "holdout")
+            .agg(test_end=pl.col("checkin").max(), cells=pl.len() // pl.col("model").n_unique())
+            .with_columns(origin=pl.col("fold_start") - timedelta(days=1))
+            .sort("fold_start")
+        )
+        return [
+            r | {"train_start": str(self._settings.backtest.first_train_origin)}
+            for r in b.to_records(meta.select("fold", "fold_start", "test_end", "origin", "holdout", "cells"))
+        ]
+
+    def _backtest_daily(self) -> list[dict]:
+        """National daily forecast vs actual for every fold — the 'replay' of each backtest month."""
+        b = self._bundle
+        nat = (
+            b.predictions.filter(pl.col("model").is_in(REPLAY_MODELS))
+            .group_by("fold", "fold_start", "holdout", "model", "checkin")
+            .agg(y=pl.col("y").sum(), obs=pl.col("obs").sum(), y_hat=pl.col("y_hat").sum())
+            .sort("checkin")
+        )
+        out = []
+        for (fold, start, holdout), grp in nat.group_by("fold", "fold_start", "holdout"):
+            ref = grp.filter(pl.col("model") == FINAL)
+            out.append(
+                {
+                    "fold": fold,
+                    "fold_start": str(start),
+                    "holdout": bool(holdout),
+                    "dates": [str(d) for d in ref["checkin"]],
+                    "y": _arr(ref["y"], 0),
+                    "obs": _arr(ref["obs"], 0),
+                    "models": {m: _arr(grp.filter(pl.col("model") == m)["y_hat"], 0) for m in REPLAY_MODELS},
+                }
+            )
+        return sorted(out, key=lambda r: r["fold_start"])
+
+    def _conformal(self) -> dict:
+        """Relative-residual quantiles per (horizon bucket × city size) group of the conformal band."""
+        data = json.loads((self._bundle.paths.backtest / "interval_calibration.json").read_text(encoding="utf-8"))
+        edges = (0, *H_EDGES, 31)
+        buckets = [f"{edges[i] + 1}–{edges[i + 1]}" for i in range(len(edges) - 1)]
+        tiers = [f"base < {TIER_EDGES[0]:g}", f"{TIER_EDGES[0]:g}–{TIER_EDGES[1]:g}", f"≥ {TIER_EDGES[1]:g}"]
+        groups = [
+            {
+                "h_bucket": buckets[int(k) // 10],
+                "tier": int(k) % 10,
+                "tier_label": tiers[int(k) % 10],
+                "z_lo": lo,
+                "z_hi": hi,
+            }
+            for k, (lo, hi) in sorted(data["table"].items(), key=lambda kv: int(kv[0]))
+        ]
+        return {"quantiles": data["quantiles"], "groups": groups}
+
+    def _ablation(self) -> dict:
+        """Ablation study (scripts/ablation.py) with volume-weighted WAPE over all folds and without the war fold."""
+        path = self._bundle.paths.root / "ablation.csv"
+        if not path.exists():
+            return {"rows": [], "summary": []}
+        rows = pl.read_csv(path).select("variant", "fold", "wape", "bias")
+        volume = (
+            self._bundle.predictions.filter(pl.col("model") == "observed_only")
+            .group_by("fold")
+            .agg(vol=pl.col("y").sum())
+        )
+        weighted = rows.join(volume, on="fold", how="left")
+        summary = weighted.group_by("variant", maintain_order=True).agg(
+            wape_all=(pl.col("wape") * pl.col("vol")).sum() / pl.col("vol").sum(),
+            wape_no_war=((pl.col("wape") * pl.col("vol")).filter(pl.col("fold") != "Tir 1404").sum())
+            / pl.col("vol").filter(pl.col("fold") != "Tir 1404").sum(),
+        )
+        return {"rows": self._bundle.to_records(rows), "summary": self._bundle.to_records(summary)}
+
+    def _index(self) -> list[dict]:
+        """Small city index for the dashboard's search (name, province, forecast)."""
+        return [
+            {
+                "c": r["city_code"],
+                "n": r["name_fa"],
+                "e": r["name_en"],
+                "p": r["province_fa"],
+                "f": round(r["forecast"]),
+            }
+            for r in self._bundle.city_forecast.iter_rows(named=True)
+        ]
 
     def _settings_summary(self) -> dict:
         bt, lg = self._settings.backtest, self._settings.lightgbm
