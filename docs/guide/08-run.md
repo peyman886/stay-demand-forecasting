@@ -24,7 +24,7 @@ uv run pytest                # تست‌ها (از جمله تست نشت داد
 داده به‌طور پیش‌فرض از `data/raw/` خوانده می‌شود؛ با `--data-dir` می‌شود مسیر دیگری داد:
 
 ```bash
-uv run sdf --data-dir ../datasets all
+uv run sdf --data-dir D:/somewhere/datasets all
 ```
 
 ## خروجی‌ها

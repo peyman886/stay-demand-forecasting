@@ -10,6 +10,9 @@ __pycache__/
 # Anchored to the root: a bare `data/` also matched web/src/app/data (the EDA page source).
 /data/
 *.csv
+
+# The task brief, job description and research notes: also not to be shared (kept locally only)
+/task/
 !outputs/results.csv
 
 # Pipeline artifacts (re-created by `uv run sdf all`)
