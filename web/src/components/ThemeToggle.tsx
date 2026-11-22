@@ -36,7 +36,8 @@ const OPTIONS: { mode: ThemeMode; label: string; icon: React.ReactNode }[] = [
 ];
 
 /** Light / dark / follow-the-system switch. The choice is stored in localStorage. */
-export function ThemeToggle({ className = "" }: { className?: string }) {
+/** `compact`: icons only (the phone menu bar). */
+export function ThemeToggle({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const mode = useThemeMode();
 
   // React's dev-mode remount resets <html> attributes; re-apply the stored theme (no-op in production).
@@ -78,7 +79,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
             }`}
           >
             {o.icon}
-            <span className="hidden sm:inline">{o.label}</span>
+            {compact ? null : <span>{o.label}</span>}
           </button>
         );
       })}

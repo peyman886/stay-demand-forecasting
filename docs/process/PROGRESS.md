@@ -148,3 +148,22 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
 * Docs renderer: inline HTML (`<bdi>`) was silently dropped by remark-rehype — enabled for our own markdown, so
   the ~70 bidi isolates in the chapters work again; inline KaTeX is isolated left-to-right. Code blocks in the
   light theme use the light Shiki colours.
+
+## Stage 9 — Every chapter rewritten, a clear site structure (done, 2026-11-22)
+
+* **Structure.** The site is now four sections plus home, defined once in `web/src/lib/sitemap.ts`:
+  Azar 1404 forecast (forecast chapter, map, cities) · Method, step by step (seven numbered chapters) ·
+  Engineering (architecture, run, this site) · Reference (interview Q&A, glossary). The side menu, the home page's
+  map of the site, quick search, every chapter's breadcrumb and the previous/next links read from it; a test checks
+  that each `docs/guide` file appears there exactly once. Chapter pages got a sticky on-page outline (wide screens)
+  or a collapsible one (phones), a lead paragraph and a "در یک نگاه" summary; phones get a menu button instead of a
+  sideways-scrolling strip. The home page keeps the headline, the four steps and the Azar chart and replaces the
+  stack of charts with a map of the site; those charts moved to the new forecast chapter.
+* **Chapters.** Data and EDA split into two chapters; the Azar forecast analysis (previously split between home and
+  results) is its own chapter. Every chapter rewritten for a first-time reader, with examples (WAPE vs MAPE toy
+  table, a real data row, median vs mean under L1, a conformal band computed by hand) and "what it changed in the
+  model" for every EDA finding. Interview Q&A: one-minute pitch and 24 collapsible questions. Glossary extended.
+* **New figures:** full demand history with the forecast (zoomable), the search cube, model flow, schematic tree and
+  boosting, random split vs rolling origin, run steps, top-cities table.
+* Province growth and logged shares in the docs and on the map page now match the corrected forecast; the map page
+  computes them from the data instead of hard-coding them.

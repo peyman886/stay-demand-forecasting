@@ -262,3 +262,33 @@ html[data-theme="dark"] .prose-doc pre span {
 .doc-figure + .prose-doc > :first-child {
   margin-top: 0;
 }
+
+/* the opening paragraph of a chapter says what the chapter answers: a little larger than the body */
+.doc-body > .prose-doc:first-child > p:first-child {
+  font-size: 1.12rem;
+  line-height: 2.05;
+  color: var(--ink);
+}
+
+/* "in one look" summary at the top of a chapter: a blockquote whose first line is bold */
+.prose-doc blockquote > p:first-child > strong:first-child {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+.prose-doc blockquote ul { margin-bottom: 0.4rem; }
+
+/* collapsible questions (interview chapter) */
+.prose-doc details {
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 0.7rem 1rem;
+  margin: 0.6rem 0;
+}
+.prose-doc details > summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+}
+.prose-doc details[open] > summary { margin-bottom: 0.5rem; }
+.prose-doc details > p:last-child { margin-bottom: 0.2rem; }

@@ -1,4 +1,5 @@
 import { DemandMapClient } from "@/components/DemandMapClient";
+import { PageHeader } from "@/components/PageHeader";
 import { loadCities, loadOverview } from "@/lib/data";
 import { compact, fa, faPct, signedPct } from "@/lib/format";
 
@@ -9,6 +10,11 @@ export default async function MapPage() {
   // the map only needs the summary fields; drop the per-day arrays from the payload
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const slim = cities.map(({ daily, history, ...c }) => c);
+  // share of each province's Azar forecast already logged by the cutoff
+  const logged = (en: string) => {
+    const p = o.provinces.find((x) => x.province_en === en);
+    return p ? faPct(p.observed / p.forecast, 0) : "—";
+  };
   const LARGE = 100_000;
   const growing = cities
     .filter((c) => c.yoy != null && c.forecast >= LARGE)
@@ -16,18 +22,17 @@ export default async function MapPage() {
     .slice(0, 3);
   return (
     <div className="flex flex-col gap-6">
-      <header className="max-w-3xl">
-        <h1 className="font-serif text-4xl font-bold text-ink">تقاضای آذر روی نقشه</h1>
-        <p className="mt-3 leading-8 text-ink-2">
+      <PageHeader href="/map/" title="تقاضای آذر روی نقشه">
+        <p>
           هر ستون یکی از {fa(cities.length)} شهر است. شمال (مازندران و گیلان) بیشترین حجم را دارد و جزیره‌های جنوب در
           آذر فصل اوجشان را شروع می‌کنند. رنگ نشان می‌دهد پیش‌بینی امسال نسبت به آذر پارسال چقدر تغییر کرده است.
         </p>
-        <p className="mt-2 leading-8 text-ink-2">
+        <p>
           با رنگ «سهم ثبت‌شده» الگوی برنامه‌ریزی دیده می‌شود: سفر به جزیره‌ها و مشهد زودتر جست‌وجو می‌شود (هرمزگان{" "}
-          {fa(44)}٪ و خراسان رضوی {fa(41)}٪ از آذرشان تا ۳۰ آبان ثبت شده) و سفرهای کوتاه شمال و البرز دقیقه‌ی نودی‌ترند
-          (مازندران {fa(27)}٪، البرز {fa(21)}٪). برای همین مدل منحنی تکمیل هر شهر را جدا تخمین می‌زند.
+          {logged("Hormozgan")} و خراسان رضوی {logged("Razavi Khorasan")} از آذرشان تا ۳۰ آبان ثبت شده) و سفرهای کوتاه شمال و
+          البرز دقیقه‌ی نودی‌ترند (مازندران {logged("Mazandaran")}، البرز {logged("Alborz")}). برای همین مدل منحنی تکمیل هر شهر را جدا تخمین می‌زند.
         </p>
-      </header>
+      </PageHeader>
       <DemandMapClient cities={slim} />
       <section className="grid gap-4 sm:grid-cols-3">
         {o.provinces.slice(0, 3).map((p) => (

@@ -23,8 +23,9 @@ What to update, by kind of change:
 | Change | Update |
 |---|---|
 | Feature added / removed / renamed / formula changed | `docs/guide/04-features.md` (prose, example, name), `web/src/lib/featureInfo.ts`, `reporting/feature_explainer.py` (the worked example re-derives every feature and asserts it equals the builder output) |
-| Model, loss, ensemble, calibration, intervals | `docs/guide/05-models.md`, `06-validation.md`, `07-results.md`, `09-interview-qa.md`, the report template `reporting/templates/report.html.j2` |
+| Model, loss, ensemble, calibration, intervals | `docs/guide/05-models.md`, `06-validation.md`, `07-results.md`, `08-forecast.md`, `12-interview-qa.md`, the report template `reporting/templates/report.html.j2` |
 | New EDA finding or chart | a chart component in `web/src/components/charts/`, its id in `FIGURE_IDS` (`web/src/components/Figure.tsx`), its title/caption/data in `web/src/lib/figures.ts`, a `{{figure:id}}` marker in the chapter that discusses it |
+| New, removed or reordered chapter | the file in `docs/guide/NN-slug.md` and its line in `web/src/lib/sitemap.ts` (menu, home page, search, breadcrumbs and prev/next all read it) |
 | Any number the forecast or the backtest produces | re-run, then fix every hard-coded number in `docs/guide/*.md`, `README.md` and `docs/process/*.md` (`grep` the old value) |
 
 Then regenerate and check, in this order:
@@ -37,8 +38,8 @@ pnpm --dir web exec tsc --noEmit; pnpm --dir web lint; pnpm --dir web build
 ```
 
 `tests/test_docs_sync.py` fails when a model feature is missing from the features chapter or from
-`featureInfo.ts`, when a chapter embeds an unregistered figure, or when a `{{source:file#Name}}` marker points to
-code that no longer exists. `sdf export` fails when the worked example of the features chapter no longer matches
+`featureInfo.ts`, when a chapter embeds an unregistered figure, when a `{{source:file#Name}}` marker points to
+code that no longer exists, or when a chapter is missing from `sitemap.ts`. `sdf export` fails when the worked example of the features chapter no longer matches
 what the feature builders compute. Numbers written in prose are not checked automatically: re-read the chapters
 you touched against the regenerated JSON in `web/public/data/`.
 
@@ -51,7 +52,8 @@ Finally open the changed pages in the browser (light and dark theme, and a phone
   `runner.py` (steps `eda`, `backtest`, `forecast`, `export`, `report`), `reporting/` (dashboard JSON, report,
   feature explainer).
 * `configs/default.yaml`: every tunable value (windows, shrinkage, folds, model parameters).
-* `docs/guide/`: the chapters shown on the site; `docs/process/`: progress log, decisions, experiments.
+* `docs/guide/`: the chapters shown on the site (four sections, defined in `web/src/lib/sitemap.ts`); every chapter
+  opens with a short "در یک نگاه" summary; `docs/process/`: progress log, decisions, experiments.
 * `web/`: Next.js 16 static export; data comes from `web/public/data/*.json` written by `sdf export`.
   Charts are ECharts through `components/EChart.tsx`; colours only from `lib/theme.ts` (`usePalette()`), so both
   themes work. Mixed Persian/Latin chart labels go through `isolate()` from `lib/format.ts`.

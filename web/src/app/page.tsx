@@ -1,41 +1,42 @@
 import Link from "next/link";
-import { AzarNights, ObservedSplit, ProvinceBars, TriangulationChart } from "@/components/charts/forecast";
+import { AzarNights } from "@/components/charts/forecast";
 import { Panel } from "@/components/charts/Panel";
-import { loadModel, loadOverview } from "@/lib/data";
-import { compact, fa, faNum, faPct, signedPct } from "@/lib/format";
+import { loadOverview } from "@/lib/data";
+import { fa, faNum, faPct } from "@/lib/format";
+import { SECTIONS } from "@/lib/sitemap";
 
 export default async function Home() {
-  const [o, m] = await Promise.all([loadOverview(), loadModel()]);
+  const o = await loadOverview();
   const k = o.kpis;
   const steps = [
     {
       title: "آنچه ثبت شده (O)",
-      body: <>{faPct(k.observed_share, 0)} تقاضای آذر تا ۳۰ آبان لاگ شده است. این بخش قطعی است و دوباره پیش‌بینی نمی‌شود.</>,
+      body: <>{faPct(k.observed_share, 0)} تقاضای آذر تا ۳۰ آبان ثبت شده بود. این بخش قطعی است و دوباره پیش‌بینی نمی‌شود.</>,
       href: "/problem/",
       tone: "border-t-turquoise",
     },
     {
       title: "آنچه هنوز نیامده (R)",
-      body: <>مدل فقط R را پیش‌بینی می‌کند: دو LightGBM سراسری روی حدود {faNum(2.5, 1)} میلیون عکس as-of از گذشته.</>,
+      body: <>مدل فقط R را پیش‌بینی می‌کند: دو LightGBM سراسری که روی حدود {faNum(2.5, 1)} میلیون موقعیتِ مشابه در گذشته آموزش دیده‌اند.</>,
       href: "/features/",
       tone: "border-t-pomegranate",
     },
     {
       title: "سنجش صادقانه",
-      body: <>{fa(12)} ماه backtest که همین موقعیت را تکرار می‌کند؛ WAPE {faPct(k.wape_holdout)} روی ماه‌های کنار گذاشته‌شده.</>,
+      body: <>{fa(12)} ماه backtest که همین موقعیت را تکرار می‌کند؛ WAPE {faPct(k.wape_holdout)} روی ماه‌هایی که در هیچ تصمیمی دیده نشدند.</>,
       href: "/validation/",
       tone: "border-t-lapis",
     },
     {
       title: "بازه و خروجی",
-      body: <>بازه‌ی P10–P90 با پوشش حدود ۸۰٪، و خروجی در سطح شهر: {fa("9,630").replace(",", "٬")} سطر در results.csv.</>,
-      href: "/results/",
+      body: <>برای هر شهر و هر شب یک عدد و یک بازه‌ی ۸۰ درصدی؛ {fa("9,630").replace(",", "٬")} سطر در results.csv.</>,
+      href: "/forecast/",
       tone: "border-t-saffron",
     },
   ];
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex max-w-[78rem] flex-col gap-14">
       <header className="max-w-4xl">
         <p className="text-sm text-muted">
           پیش‌بینی با داده‌ی تا {fa(30)} آبان {fa(1404)} برای {fa(k.n_cities)} شهر و {fa(k.n_days)} شب
@@ -46,8 +47,8 @@ export default async function Home() {
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-9 text-ink-2">
           تا شب {fa(30)} آبان فقط <span className="text-turquoise-text">{faPct(k.observed_share, 0)}</span> این تقاضا ثبت شده
-          بود. بقیه را دو مدل <span className="ltr">LightGBM</span> سراسری (با زیان <span className="ltr">L1</span> و <span className="ltr">Tweedie</span>) از روی منحنی ورود جست‌وجوها پیش‌بینی می‌کنند؛ خطای
-          آن در backtest روی ماه‌های کنار گذاشته‌شده <span className="text-ink">{faPct(k.wape_holdout)}</span>{" "}
+          بود. بقیه را دو مدل <span className="ltr">LightGBM</span> از روی سرعت ورود جست‌وجوها پیش‌بینی می‌کنند. خطای این روش
+          در backtest روی ماه‌های کنار گذاشته‌شده <span className="text-ink">{faPct(k.wape_holdout)}</span>{" "}
           <span className="ltr">WAPE</span> است، {faPct(k.improvement_vs_best_baseline, 0)} کمتر از بهترین روش کلاسیک.
         </p>
       </header>
@@ -62,7 +63,6 @@ export default async function Home() {
               <span className="text-sm text-muted">قدم {fa(i + 1)}</span>
               <span className="font-serif text-xl font-bold text-ink">{s.title}</span>
               <span className="text-sm leading-7 text-ink-2">{s.body}</span>
-              <span className="mt-auto text-xs text-muted group-hover:text-ink">توضیح کامل</span>
             </Link>
           </li>
         ))}
@@ -70,72 +70,45 @@ export default async function Home() {
 
       <Panel
         title="سی شب آذر"
-        note="هر ستون یک تاریخ ورود؛ پایین ستون از قبل معلوم است و بالای آن پیش‌بینی."
-        more={{ href: "/results/", label: "تحلیل کامل در فصل نتایج" }}
+        note="هر ستون یک شب ورود است: پایین ستون تا ۳۰ آبان ثبت شده و بالای آن پیش‌بینی است؛ خط عمودی بازه‌ی ۸۰ درصدی است."
+        more={{ href: "/forecast/", label: "تحلیل کامل پیش‌بینی" }}
       >
         <AzarNights daily={o.daily} />
-        <p className="mt-2 text-sm leading-7 text-muted">
-          اوایل ماه تقریباً کامل ثبت شده و هرچه به یلدا نزدیک می‌شویم سهم پیش‌بینی و پهنای بازه بیشتر می‌شود. دوشنبه{" "}
-          {fa(3)} آذر تنها تعطیل رسمی ماه است و شنبه و یکشنبه‌ی قبلش بین‌التعطیل‌اند. جهش خط لاجوردی در {fa(13)} آذر تعطیلی
-          پنجشنبه‌ی {fa(15)} آذر پارسال است که امسال در تقویم جابه‌جا شده.
-        </p>
       </Panel>
 
-      <section className="grid gap-8 xl:grid-cols-2">
-        <Panel title="چقدر از هر شب معلوم است" note="سهم ثبت‌شده‌ها از پیش‌بینی کل برای چند روز آذر؛ خطا همین‌جا با افق بزرگ می‌شود.">
-          <ObservedSplit daily={o.daily} />
-        </Panel>
-        <Panel
-          title="عدد ما در برابر روش‌های کلاسیک"
-          note="کل آذر ۱۴۰۴ از هر روش در همان cutoff، با WAPE همان روش روی ماه‌های hold-out."
-          more={{ href: "/results/", label: "چرا محتاط‌ترین عدد؟" }}
-        >
-          <TriangulationChart rows={m.triangulation} />
-        </Panel>
-      </section>
-
-      <section className="grid gap-8 xl:grid-cols-[1.1fr_1fr]">
-        <Panel title="کدام استان‌ها" note="مجموع پیش‌بینی آذر ۱۴۰۴ در برابر مقدار واقعی آذر ۱۴۰۳.">
-          <ProvinceBars provinces={o.provinces} />
-        </Panel>
-        <Panel
-          title="پرتقاضاترین شهرها"
-          note={
-            <>
-              نام‌ها تقریبی‌اند (نزدیک‌ترین شهر به مختصات).{" "}
-              <Link className="underline decoration-hairline underline-offset-4 hover:text-ink" href="/map/">
-                همه را روی نقشه ببینید
-              </Link>
-            </>
-          }
-        >
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-hairline text-muted">
-                <th className="py-2 text-start font-medium">شهر</th>
-                <th className="py-2 text-start font-medium">استان</th>
-                <th className="py-2 text-left font-medium">پیش‌بینی</th>
-                <th className="py-2 text-left font-medium">تغییر سالانه</th>
-              </tr>
-            </thead>
-            <tbody>
-              {o.top_cities.map((c) => (
-                <tr key={c.city_code} className="border-b border-hairline/60">
-                  <td className="py-2 text-ink">
-                    <Link href={`/cities/?c=${c.city_code}`} className="hover:text-saffron-bright">
-                      {c.name_fa}
+      <section aria-labelledby="site-map" className="flex flex-col gap-5">
+        <div>
+          <h2 id="site-map" className="font-serif text-3xl font-bold text-ink">
+            این سایت چه دارد
+          </h2>
+          <p className="mt-2 max-w-3xl leading-8 text-ink-2">
+            چهار بخش، به ترتیبی که پیشنهاد می‌کنیم بخوانید: اول جواب، بعد روشی که به آن رسید، بعد کدی که آن را می‌سازد، و
+            در آخر مرجع‌ها برای مرور سریع.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {SECTIONS.map((s) => (
+            <div key={s.id} className="flex flex-col gap-3 rounded-3xl border border-hairline bg-panel/60 p-5">
+              <div>
+                <h3 className="font-serif text-2xl font-bold text-ink">{s.title}</h3>
+                <p className="mt-1 text-sm leading-7 text-muted">{s.summary}</p>
+              </div>
+              <ol className="flex flex-col">
+                {s.pages.map((p, i) => (
+                  <li key={p.href} className="border-t border-hairline/70 first:border-t-0">
+                    <Link href={p.href} className="group flex gap-3 py-2.5">
+                      {s.numbered ? <span className="num w-5 shrink-0 pt-0.5 text-sm text-muted">{fa(i + 1)}</span> : null}
+                      <span className="flex flex-col">
+                        <span className="font-medium text-ink group-hover:text-saffron-bright">{p.title}</span>
+                        <span className="text-sm leading-6 text-ink-2">{p.summary}</span>
+                      </span>
                     </Link>
-                  </td>
-                  <td className="py-2 text-ink-2">{c.province_fa}</td>
-                  <td className="num py-2 text-left text-ink">{compact(c.forecast)}</td>
-                  <td className={`num py-2 text-left ${c.yoy == null ? "text-muted" : c.yoy >= 0 ? "text-turquoise-text" : "text-pomegranate-text"}`}>
-                    {signedPct(c.yoy)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Panel>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );

@@ -84,3 +84,14 @@ def test_source_markers_resolve(name: str, text: str) -> None:
         if symbol:
             code = path.read_text(encoding="utf-8")
             assert re.search(rf"^(class|def) {symbol}\b", code, flags=re.M), f"{name}: {symbol} not found in {file}"
+
+
+def test_every_chapter_is_in_the_site_map_once() -> None:
+    sitemap = (WEB / "lib" / "sitemap.ts").read_text(encoding="utf-8")
+    listed = re.findall(r'chapter\("([\w-]+)"', sitemap)
+    files = [re.sub(r"^\d+-", "", p.stem) for p in sorted(GUIDE.glob("*.md"))]
+    assert sorted(listed) == sorted(set(listed)), f"web/src/lib/sitemap.ts lists a chapter twice: {listed}"
+    assert set(listed) == set(files), (
+        f"chapters and sitemap.ts differ: missing from the menu {sorted(set(files) - set(listed))}, "
+        f"no file for {sorted(set(listed) - set(files))}"
+    )

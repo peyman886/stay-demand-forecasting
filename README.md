@@ -75,14 +75,17 @@ Dashboard (Next.js, static export) after `sdf all` has written `web/public/data/
 cd web && pnpm install && pnpm dev     # http://localhost:3000
 ```
 
-What the dashboard contains (Persian UI, light and dark themes, quick search with Ctrl+K):
+What the site contains (Persian UI, light and dark themes, quick search with Ctrl+K). Four sections, defined
+once in `web/src/lib/sitemap.ts`; every chapter is one `docs/guide/*.md` file with live figures and the real
+source code, opens with a short summary, and has an on-page outline:
 
-| Page | Content |
+| Section | Pages |
 |---|---|
-| Overview | headline forecast, the method in four steps, the 30 nights of Azar with P10–P90, how much of each night is already logged, comparison with classical methods, provinces |
-| Map | 3D column per city (deck.gl + MapLibre); colour = YoY change, share already logged or share of total; click opens the city |
-| Cities | province filter, sort by volume / growth / name, history + forecast + band, daily CSV download |
-| 11 chapters | one page per `docs/guide/*.md` (`/problem/`, `/data/`, `/architecture/`, `/features/`, `/models/`, `/validation/`, `/results/`, `/run/`, `/interview-qa/`, `/dashboard/`, `/glossary/`): the explanation and its ~30 live figures together — validation checks, completion curves, an interactive as-of triangle, ablation heatmap, replay of any backtest month, calibration, conformal widths, … — plus the real source code. Nothing is shown twice. |
+| Home | headline forecast, the method in four steps, the 30 nights of Azar with P10–P90, a map of the site |
+| Azar 1404 forecast | `/forecast/` (nights, pace per night, triangulation, provinces, top cities, risks), `/map/` (3D column per city), `/cities/` (history + forecast + band per city, CSV download) |
+| Method, step by step | `/problem/`, `/data/`, `/eda/`, `/features/`, `/models/`, `/validation/`, `/results/`: seven numbered chapters, 47 live figures and diagrams (as-of triangle, search cube, worked feature example, shrinkage, model flow, ablation, backtest replay, conformal widths, …) |
+| Engineering | `/architecture/`, `/run/`, `/dashboard/` (how this site and the report are built and kept in sync) |
+| Reference | `/interview-qa/` (one-minute pitch + collapsible questions), `/glossary/` |
 
 ## Repository layout
 

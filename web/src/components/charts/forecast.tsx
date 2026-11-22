@@ -2,7 +2,8 @@
 
 import type { CustomSeriesRenderItemAPI, CustomSeriesRenderItemParams, EChartsOption } from "echarts";
 import { EChart, useChartKit } from "@/components/EChart";
-import type { DailyRow, PaceByH, ProvinceRow, Triangulation } from "@/lib/data";
+import Link from "next/link";
+import type { DailyRow, Overview, PaceByH, ProvinceRow, Triangulation } from "@/lib/data";
 import { compact, fa, faPct, isolate, pct, signedPct, WEEKDAYS_FA } from "@/lib/format";
 
 /** "+39٪" with Persian digits, for labels inside Persian text. */
@@ -282,4 +283,44 @@ export function TriangulationChart({ rows }: { rows: Triangulation }) {
     ],
   };
   return <EChart option={option} height={260} ariaLabel="کل آذر ۱۴۰۴ از هر روش در همان cutoff" />;
+}
+
+/** The cities with the largest forecast: forecast, already logged, last Azar and the yearly change. */
+export function TopCities({ cities }: { cities: Overview["top_cities"] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr className="border-b border-hairline text-muted">
+            <th className="py-2 text-start font-medium">شهر</th>
+            <th className="py-2 text-start font-medium">استان</th>
+            <th className="py-2 text-left font-medium">پیش‌بینی آذر ۱۴۰۴</th>
+            <th className="py-2 text-left font-medium">ثبت‌شده تا ۳۰ آبان</th>
+            <th className="py-2 text-left font-medium">آذر ۱۴۰۳</th>
+            <th className="py-2 text-left font-medium">تغییر سالانه</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cities.map((c) => (
+            <tr key={c.city_code} className="border-b border-hairline/60">
+              <td className="py-2 text-ink">
+                <Link href={`/cities/?c=${c.city_code}`} className="hover:text-saffron-bright">
+                  {c.name_fa}
+                </Link>
+              </td>
+              <td className="py-2 text-ink-2">{c.province_fa}</td>
+              <td className="num py-2 text-left text-ink">{compact(c.forecast)}</td>
+              <td className="num py-2 text-left text-ink-2">
+                {compact(c.observed)} <span className="text-muted">({pct(c.observed / c.forecast, 0)})</span>
+              </td>
+              <td className="num py-2 text-left text-ink-2">{compact(c.azar_1403)}</td>
+              <td className={`num py-2 text-left ${c.yoy == null ? "text-muted" : c.yoy >= 0 ? "text-turquoise-text" : "text-pomegranate-text"}`}>
+                {signedPct(c.yoy)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }

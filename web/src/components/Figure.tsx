@@ -26,7 +26,8 @@ import {
   WeekdayAdjust,
   WorkedExample,
 } from "@/components/charts/features";
-import { AzarNights, ObservedSplit, PaceByDay, ProvinceBars, TriangulationChart } from "@/components/charts/forecast";
+import { CubeDiagram, DailyHistory, ModelFlow, RunSteps, SplitCompare, TreeSketch } from "@/components/charts/explainers";
+import { AzarNights, ObservedSplit, PaceByDay, ProvinceBars, TopCities, TriangulationChart } from "@/components/charts/forecast";
 import {
   AblationChart,
   AggregationChart,
@@ -91,6 +92,13 @@ export const FIGURE_IDS = [
   "fe-ex-static",
   "fe-estimates",
   "fe-all",
+  "top-cities",
+  "daily-history",
+  "cube",
+  "model-flow",
+  "tree-sketch",
+  "split-compare",
+  "run-steps",
 ] as const;
 export type FigureId = (typeof FIGURE_IDS)[number];
 
@@ -180,6 +188,20 @@ export function FigureView({ id, data }: { id: FigureId; data: any }) {
       return <EstimatesChart d={data} />;
     case "fe-all":
       return <FeatureTable d={data} />;
+    case "top-cities":
+      return <TopCities cities={data} />;
+    case "daily-history":
+      return <DailyHistory daily={data.daily} forecast={data.forecast} />;
+    case "cube":
+      return <CubeDiagram />;
+    case "model-flow":
+      return <ModelFlow />;
+    case "tree-sketch":
+      return <TreeSketch />;
+    case "split-compare":
+      return <SplitCompare />;
+    case "run-steps":
+      return <RunSteps />;
     case "pipeline":
     case "snapshot":
       // keep diagram text legible on phones: fixed minimum width, scroll sideways
