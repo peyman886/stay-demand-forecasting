@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import type { IndexEntry } from "@/lib/data";
 import { compact } from "@/lib/format";
 
-export type Destination = { href: string; title: string; hint: string; kind: "صفحه" | "مستندات" };
+export type Destination = { href: string; title: string; hint: string; kind: "صفحه" | "فصل" };
 type Item = Destination | { href: string; title: string; hint: string; kind: "شهر" };
 
 /** Ctrl/⌘+K or "/" — jump to any city, page or docs chapter. */

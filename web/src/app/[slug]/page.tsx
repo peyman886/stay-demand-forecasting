@@ -11,13 +11,13 @@ export async function generateStaticParams() {
   return (await listDocs()).map((d) => ({ slug: d.slug }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/docs/[slug]">) {
+export async function generateMetadata({ params }: PageProps<"/[slug]">) {
   const { slug } = await params;
   const { title } = await renderDoc(slug);
-  return { title: `${title} | مستندات` };
+  return { title };
 }
 
-export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
+export default async function DocPage({ params }: PageProps<"/[slug]">) {
   const { slug } = await params;
   const [doc, docs] = await Promise.all([renderDoc(slug), listDocs()]);
   const hasFigures = doc.blocks.some((b) => b.kind === "figure");
@@ -62,11 +62,6 @@ export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
                 <div className="font-serif text-xl font-bold text-ink">
                   <span className="text-muted">شکل {fa(i + 1)}٫{fa(figureNo[k])}</span> {spec.title}
                 </div>
-                {spec.page ? (
-                  <Link href={spec.page.href} className="text-xs text-muted underline decoration-hairline underline-offset-4 hover:text-ink">
-                    {spec.page.label}
-                  </Link>
-                ) : null}
               </div>
               <FigureView id={b.id} data={spec.select(data)} />
               <figcaption className="mt-3 max-w-3xl text-sm leading-7 text-muted">{spec.caption}</figcaption>
@@ -78,7 +73,7 @@ export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
 
       <div className="mt-16 flex max-w-[46rem] justify-between gap-4 border-t border-hairline pt-6 text-sm">
         {prev ? (
-          <Link href={`/docs/${prev.slug}/`} className="text-ink-2 hover:text-ink">
+          <Link href={`/${prev.slug}/`} className="text-ink-2 hover:text-ink">
             <div className="text-muted">→ فصل قبل</div>
             {prev.title}
           </Link>
@@ -86,7 +81,7 @@ export default async function DocPage({ params }: PageProps<"/docs/[slug]">) {
           <span />
         )}
         {next ? (
-          <Link href={`/docs/${next.slug}/`} className="text-left text-ink-2 hover:text-ink">
+          <Link href={`/${next.slug}/`} className="text-left text-ink-2 hover:text-ink">
             <div className="text-muted">فصل بعد ←</div>
             {next.title}
           </Link>

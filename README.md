@@ -82,9 +82,7 @@ What the dashboard contains (Persian UI, light and dark themes, quick search wit
 | Overview | headline forecast, the method in four steps, the 30 nights of Azar with P10–P90, how much of each night is already logged, comparison with classical methods, provinces |
 | Map | 3D column per city (deck.gl + MapLibre); colour = YoY change, share already logged or share of total; click opens the city |
 | Cities | province filter, sort by volume / growth / name, history + forecast + band, daily CSV download |
-| Data & EDA | validation checks, lead time, completion curves, an interactive as-of triangle (origin slider), pace, seasonality, weekday × province, concentration, shocks |
-| Model | model ladder, fold timeline, replay of any backtest month, error by horizon / weekday / city size, ablation heatmap, calibration factors, conformal band widths and coverage, triangulation, aggregation |
-| Docs | 11 chapters (method, code, results, Q&A, glossary) with ~30 live figures and the real source code |
+| 11 chapters | one page per `docs/guide/*.md` (`/problem/`, `/data/`, `/architecture/`, `/features/`, `/models/`, `/validation/`, `/results/`, `/run/`, `/interview-qa/`, `/dashboard/`, `/glossary/`): the explanation and its ~30 live figures together — validation checks, completion curves, an interactive as-of triangle, ablation heatmap, replay of any backtest month, calibration, conformal widths, … — plus the real source code. Nothing is shown twice. |
 
 ## Repository layout
 

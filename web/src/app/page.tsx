@@ -11,25 +11,25 @@ export default async function Home() {
     {
       title: "آنچه ثبت شده (O)",
       body: <>{faPct(k.observed_share, 0)} تقاضای آذر تا ۳۰ آبان لاگ شده است. این بخش قطعی است و دوباره پیش‌بینی نمی‌شود.</>,
-      href: "/docs/problem/",
+      href: "/problem/",
       tone: "border-t-turquoise",
     },
     {
       title: "آنچه هنوز نیامده (R)",
       body: <>مدل فقط R را پیش‌بینی می‌کند: دو LightGBM سراسری روی حدود {faNum(2.5, 1)} میلیون عکس as-of از گذشته.</>,
-      href: "/docs/features/",
+      href: "/features/",
       tone: "border-t-pomegranate",
     },
     {
       title: "سنجش صادقانه",
       body: <>{fa(12)} ماه backtest که همین موقعیت را تکرار می‌کند؛ WAPE {faPct(k.wape_holdout)} روی ماه‌های کنار گذاشته‌شده.</>,
-      href: "/model/",
+      href: "/validation/",
       tone: "border-t-lapis",
     },
     {
       title: "بازه و خروجی",
       body: <>بازه‌ی P10–P90 با پوشش حدود ۸۰٪، و خروجی در سطح شهر: {fa("9,630").replace(",", "٬")} سطر در results.csv.</>,
-      href: "/docs/results/",
+      href: "/results/",
       tone: "border-t-saffron",
     },
   ];
@@ -71,7 +71,7 @@ export default async function Home() {
       <Panel
         title="سی شب آذر"
         note="هر ستون یک تاریخ ورود؛ پایین ستون از قبل معلوم است و بالای آن پیش‌بینی."
-        more={{ href: "/docs/results/", label: "تحلیل کامل در مستندات" }}
+        more={{ href: "/results/", label: "تحلیل کامل در فصل نتایج" }}
       >
         <AzarNights daily={o.daily} />
         <p className="mt-2 text-sm leading-7 text-muted">
@@ -88,7 +88,7 @@ export default async function Home() {
         <Panel
           title="عدد ما در برابر روش‌های کلاسیک"
           note="کل آذر ۱۴۰۴ از هر روش در همان cutoff، با WAPE همان روش روی ماه‌های hold-out."
-          more={{ href: "/model/#output", label: "چرا محتاط‌ترین عدد؟" }}
+          more={{ href: "/results/", label: "چرا محتاط‌ترین عدد؟" }}
         >
           <TriangulationChart rows={m.triangulation} />
         </Panel>
