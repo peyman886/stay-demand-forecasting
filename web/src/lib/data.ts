@@ -151,6 +151,76 @@ export type Triangulation = { model: string; total: number; label: string; wape_
 
 export type IndexEntry = { c: number; n: string; e: string; p: string; f: number };
 
+/** Worked example of the features chapter (reporting/feature_explainer.py), checked against the builders. */
+export type FeaturesPayload = {
+  origin: string;
+  origin_jalali: string;
+  checkin: string;
+  checkin_jalali: string;
+  h: number;
+  city: { code: number; name_fa: string; province_fa: string };
+  province_cities: number;
+  base: number;
+  curve_window: number;
+  kappa: number;
+  windows: { obs: number; obs1: number; obs3: number; obs7: number; prev7: number };
+  booking: {
+    target: { checkin: string; leads: number[]; counts: number[] };
+    previous: { checkin: string; leads: number[]; counts: number[] };
+  };
+  curve: {
+    f_nat: number;
+    f_prov: number;
+    f_city_raw: number;
+    f_city: number;
+    num: number;
+    den: number;
+    den_prov: number;
+    f_dow: number;
+    adj: number;
+    curve_f: number;
+  };
+  curves: {
+    h: number[];
+    nat: (number | null)[];
+    prov: (number | null)[];
+    cities: {
+      code: number;
+      name_fa: string;
+      province_fa: string;
+      searches: number;
+      weight: number;
+      raw: (number | null)[];
+      shrunk: (number | null)[];
+      prov: (number | null)[];
+      prov_searches: number;
+    }[];
+  };
+  shrinkage: { code: number; name_fa: string; province_fa: string; searches: number; weight: number }[];
+  weekday: { h: number[]; ratio: (number | null)[][] };
+  same_weekday: { checkin: string; jalali: string; final: number; remaining: number }[];
+  level: { lvl7: number; lvl28: number; prev28: number; zero_days: number };
+  season: {
+    ly_days: { checkin: string; jalali: string; y: number }[];
+    y_ly: number;
+    lvl_ly: number;
+    obs_ly: number;
+    sum_now: number;
+    sum_ly: number;
+    growth_raw: number;
+    g_nat: number;
+    g_city: number;
+    kappa: number;
+    nat_obs: number;
+    nat_obs_ly: number;
+  };
+  market: { nat_obs: number; nat_base: number; prov_obs: number; prov_base: number };
+  calendar: Record<string, number | string>[];
+  features: { name: string; value: number }[];
+  /** the model's final forecast for the same cell (results.csv) */
+  forecast: number;
+};
+
 export type ModelPayload = {
   labels: Record<string, string>;
   leaderboard: { model: string; label: string; wape_tuning: number; wape_holdout: number; bias_tuning: number; bias_holdout: number }[];
@@ -187,3 +257,4 @@ export const loadCities = () => read<CitiesPayload>("cities.json");
 export const loadEda = () => read<Eda>("eda.json");
 export const loadModel = () => read<ModelPayload>("model.json");
 export const loadIndex = () => read<IndexEntry[]>("index.json");
+export const loadFeatures = () => read<FeaturesPayload>("features.json");

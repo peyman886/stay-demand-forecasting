@@ -120,3 +120,31 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   (chapter 2 said the war days were not removed; they are excluded from training).
 * Claims added to captions were checked against the data first (e.g. final model beats the best classical method
   in all 12 folds; bias < 8 % in 9 of 12; Hormozgan 44 % vs Mazandaran 27 % logged by the cutoff).
+
+## Stage 8 — Feature engineering chapter, calendar fix, site-sync rule (done, 2026-11-22)
+
+* **Features chapter rewritten from scratch** for a first-time reader: the four dates (check-in, log date,
+  origin, lead), O + R, the booking curve and where "pickup" comes from, snapshots and leakage, `base` and the
+  `_rel` naming, then every feature group with what it measures, why it is named so, its formula and its value in
+  one real row (Ramsar, Thursday 6 Azar 1404 seen from 30 Aban). Completion curve, hierarchical shrinkage
+  (restaurant-review analogy, weighted-average form, Beta-Binomial posterior mean = Empirical Bayes) and the
+  day-of-week adjustment are derived step by step. The old text said Thursday check-ins are planned earlier; the
+  data says the opposite (national adjustment 0.85 at h = 6) and the chapter now says so.
+* **17 new figures** (timeline of the obs windows, booking curve, curves before/after shrinkage for three city
+  sizes, shrinkage weight of every city, weekday adjustment, same-weekday additive pickup, calendar strip of Azar,
+  worked-example tables per group, simple estimates vs the final forecast, all features in one table), fed by
+  `features.json` from `reporting/feature_explainer.py`, which recomputes every model feature of the example row
+  with plain arithmetic and **asserts** it equals the `SnapshotBuilder` output (and that no feature is left
+  unexplained).
+* **Bug found while documenting `days_to_holiday`**: `IranCalendar` loaded holidays only for the Gregorian years of
+  the data span, so for Azar nights after 3 Azar the next holiday (13 Dey 1404 = 3 Jan 2026) was invisible and the
+  feature was capped at 45, while training rows had correct values (train/serve skew on the 3rd most important
+  feature). Fixed (±1 year), regression test added. Backtest unaffected (all fold nights precede the cutoff); only
+  the forecast changed: Azar total 8,276,665 → 8,448,923 (+2.1 %, mostly late Azar), YoY +17.5 % → +19.9 %.
+  Numbers in README, results chapter, Q&A and EXPERIMENTS updated; report regenerated.
+* **Site-sync rule**: `CLAUDE.md` lists what to update for each kind of code change; `tests/test_docs_sync.py`
+  fails when a model feature is missing from the chapter or `featureInfo.ts`, when a chapter embeds an
+  unregistered figure, or when a source marker points to missing code.
+* Docs renderer: inline HTML (`<bdi>`) was silently dropped by remark-rehype — enabled for our own markdown, so
+  the ~70 bidi isolates in the chapters work again; inline KaTeX is isolated left-to-right. Code blocks in the
+  light theme use the light Shiki colours.

@@ -14,6 +14,18 @@ import {
   ValidationList,
   WeekdayProvince,
 } from "@/components/charts/eda";
+import {
+  BookingCurve,
+  CalendarStrip,
+  EstimatesChart,
+  FeatureTable,
+  FeatureTimeline,
+  SameWeekdayBars,
+  ShrinkageWeight,
+  ShrunkCurves,
+  WeekdayAdjust,
+  WorkedExample,
+} from "@/components/charts/features";
 import { AzarNights, ObservedSplit, PaceByDay, ProvinceBars, TriangulationChart } from "@/components/charts/forecast";
 import {
   AblationChart,
@@ -62,6 +74,23 @@ export const FIGURE_IDS = [
   "conformal",
   "pipeline",
   "snapshot",
+  "fe-timeline",
+  "fe-booking",
+  "fe-curves",
+  "fe-shrinkage",
+  "fe-weekday",
+  "fe-same-weekday",
+  "fe-calendar",
+  "fe-ex-observed",
+  "fe-ex-curve",
+  "fe-ex-additive",
+  "fe-ex-level",
+  "fe-ex-season",
+  "fe-ex-market",
+  "fe-ex-calendar",
+  "fe-ex-static",
+  "fe-estimates",
+  "fe-all",
 ] as const;
 export type FigureId = (typeof FIGURE_IDS)[number];
 
@@ -124,6 +153,33 @@ export function FigureView({ id, data }: { id: FigureId; data: any }) {
       return <AblationChart ablation={data} />;
     case "conformal":
       return <ConformalChart conformal={data} />;
+    case "fe-timeline":
+      return <FeatureTimeline d={data} />;
+    case "fe-booking":
+      return <BookingCurve d={data} />;
+    case "fe-curves":
+      return <ShrunkCurves d={data} />;
+    case "fe-shrinkage":
+      return <ShrinkageWeight d={data} />;
+    case "fe-weekday":
+      return <WeekdayAdjust d={data} />;
+    case "fe-same-weekday":
+      return <SameWeekdayBars d={data} />;
+    case "fe-calendar":
+      return <CalendarStrip d={data} />;
+    case "fe-ex-observed":
+    case "fe-ex-curve":
+    case "fe-ex-additive":
+    case "fe-ex-level":
+    case "fe-ex-season":
+    case "fe-ex-market":
+    case "fe-ex-calendar":
+    case "fe-ex-static":
+      return <WorkedExample d={data} group={id.slice(6) as never} />;
+    case "fe-estimates":
+      return <EstimatesChart d={data} />;
+    case "fe-all":
+      return <FeatureTable d={data} />;
     case "pipeline":
     case "snapshot":
       // keep diagram text legible on phones: fixed minimum width, scroll sideways

@@ -116,7 +116,9 @@ class IranCalendar:
 
     def __init__(self, first: date, last: date) -> None:
         self._first, self._last = first - timedelta(days=10), last + timedelta(days=10)
-        years = range(self._first.year, self._last.year + 1)
+        # one extra year on each side: days_to/since_holiday look up to 45 days past the span, so a date
+        # in late Azar must still see the holidays of the next Gregorian year (13 Dey 1404 = 3 Jan 2026)
+        years = range(self._first.year - 1, self._last.year + 2)
         self._holidays = holidays.country_holidays("IR", years=list(years))
 
     def is_official_holiday(self, d: date) -> bool:

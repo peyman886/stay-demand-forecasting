@@ -26,7 +26,7 @@ Rolling-origin backtest (12 monthly folds; decisions on 9 tuning folds, 3 untouc
 * Hold-out per fold: Azar 1403 12.1 %, Mehr 1404 10.2 %, Aban 1404 7.6 %; 48 % lower error than the best
   classical method; better at every horizon (4.9 % for days 1–7 … 12.6 % for days 22–31).
 * P10–P90 intervals (Mondrian split-conformal): 79–80 % leave-one-fold-out coverage on the hold-out folds.
-* **Azar 1404 forecast: ≈ 8.28 M searches** (+17 % vs Azar 1403), 32 % of it already logged by Aban 30;
+* **Azar 1404 forecast: ≈ 8.45 M searches** (+20 % vs Azar 1403), 32 % of it already logged by Aban 30;
   classical methods give 8.6–9.5 M at the same cutoff (see `docs/process/EXPERIMENTS.md`, E7).
 * Submitted at city level (`cluster_code = city_code`): pooling the ~220 smallest cities into province
   clusters would lower hold-out WAPE only from 9.8 % to 9.6 % — the gain from aggregation is mechanical.

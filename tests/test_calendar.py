@@ -48,3 +48,12 @@ def test_official_holidays_and_special_days() -> None:
     assert sat["is_bridge"] == 1 and sun["is_bridge"] == 1  # between Fri 21 Nov and Mon 24 Nov
     assert sun["next_day_off"] == 1
     assert yalda["is_yalda"] == 1 and yalda["jalali_day"] == 30
+
+
+def test_holiday_distance_sees_past_the_end_of_the_span() -> None:
+    # the calendar is built up to the end of the target month (30 Azar 1404 = 21 Dec 2025); the next
+    # official holiday (13 Dey 1404) falls in the next Gregorian year and must still be found
+    cal = IranCalendar(date(2025, 10, 1), date(2025, 12, 21))
+    first, last = cal.features([date(2025, 11, 27), date(2025, 12, 21)]).to_dicts()
+    assert first["days_to_holiday"] == 37 and first["days_since_holiday"] == 3  # 3 Jan 2026 / 24 Nov 2025
+    assert last["days_to_holiday"] == 13

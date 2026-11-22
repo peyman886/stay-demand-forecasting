@@ -69,12 +69,13 @@ const processor = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkMath)
-  .use(remarkRehype)
+  // docs are our own files: let inline HTML such as <bdi> (bidi isolation) through untouched
+  .use(remarkRehype, { allowDangerousHtml: true })
   .use(rehypeSlug)
   .use(rehypeKatex)
   // both themes are emitted; globals.css switches to the dark one under html[data-theme="dark"]
   .use(rehypePrettyCode, { theme: { light: "github-light", dark: "github-dark-dimmed" }, keepBackground: true })
-  .use(rehypeStringify);
+  .use(rehypeStringify, { allowDangerousHtml: true });
 
 export type DocBlock = { kind: "html"; html: string } | { kind: "figure"; id: string };
 export type DocHeading = { id: string; text: string };

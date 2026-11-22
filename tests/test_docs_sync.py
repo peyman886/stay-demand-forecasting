@@ -1,0 +1,86 @@
+"""The site (docs/guide + web/) must describe the code as it is. See CLAUDE.md, "Keep the site in sync".
+
+These checks need no data: they read the feature builders, the chapters and the web registries as text.
+The numeric side is guarded by ``FeatureExplainer`` (``sdf export`` fails if the worked example drifts).
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+import pytest
+
+from stay_demand_forecasting.features import (
+    AdditivePickupFeatures,
+    CalendarFeatures,
+    CompletionCurveFeatures,
+    LevelFeatures,
+    MarketFeatures,
+    ObservedFeatures,
+    SeasonalFeatures,
+    StaticCityFeatures,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+GUIDE = ROOT / "docs" / "guide"
+SRC = ROOT / "src" / "stay_demand_forecasting"
+WEB = ROOT / "web" / "src"
+
+
+def model_features() -> list[str]:
+    cities = pl.DataFrame({"city_code": [1], "province_code": [1], "lat": [0.0], "long": [0.0]})
+    static = StaticCityFeatures(cities, np.array([0]), use_city_category=True)
+    builders = (
+        ObservedFeatures,
+        CompletionCurveFeatures,
+        AdditivePickupFeatures,
+        LevelFeatures,
+        SeasonalFeatures,
+        MarketFeatures,
+        CalendarFeatures,
+    )
+    return [f for b in builders for f in b.model_features] + list(static.model_features)
+
+
+def chapters() -> dict[str, str]:
+    return {p.name: p.read_text(encoding="utf-8") for p in sorted(GUIDE.glob("*.md"))}
+
+
+def test_every_model_feature_is_explained_in_the_features_chapter() -> None:
+    chapter = (GUIDE / "04-features.md").read_text(encoding="utf-8")
+    missing = [f for f in model_features() if f"`{f}`" not in chapter]
+    assert not missing, f"docs/guide/04-features.md does not explain: {missing}"
+
+
+def test_feature_info_matches_the_model_features() -> None:
+    info = (WEB / "lib" / "featureInfo.ts").read_text(encoding="utf-8")
+    keys = set(re.findall(r"^\s{2}(\w+): \{ group:", info, flags=re.M))
+    features = set(model_features())
+    assert not features - keys, f"web/src/lib/featureInfo.ts is missing: {sorted(features - keys)}"
+    assert not keys - features, f"web/src/lib/featureInfo.ts describes removed features: {sorted(keys - features)}"
+
+
+@pytest.mark.parametrize(("name", "text"), chapters().items())
+def test_figure_markers_are_registered(name: str, text: str) -> None:
+    figure_ids = set(
+        re.findall(r'^\s+"([\w-]+)",$', (WEB / "components" / "Figure.tsx").read_text(encoding="utf-8"), flags=re.M)
+    )
+    specs = (WEB / "lib" / "figures.ts").read_text(encoding="utf-8")
+    for fid in re.findall(r"\{\{figure:([\w-]+)\}\}", text):
+        assert fid in figure_ids, f"{name}: figure '{fid}' is not in FIGURE_IDS (web/src/components/Figure.tsx)"
+        assert re.search(rf'^\s+"?{re.escape(fid)}"?: ', specs, flags=re.M), (
+            f"{name}: figure '{fid}' has no spec in figures.ts"
+        )
+
+
+@pytest.mark.parametrize(("name", "text"), chapters().items())
+def test_source_markers_resolve(name: str, text: str) -> None:
+    for file, symbol in re.findall(r"\{\{source:([\w/.]+)(?:#(\w+))?\}\}", text):
+        path = SRC / file
+        assert path.is_file(), f"{name}: {{{{source:{file}}}}} points to a missing file"
+        if symbol:
+            code = path.read_text(encoding="utf-8")
+            assert re.search(rf"^(class|def) {symbol}\b", code, flags=re.M), f"{name}: {symbol} not found in {file}"

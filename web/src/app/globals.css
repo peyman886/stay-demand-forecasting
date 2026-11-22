@@ -208,13 +208,23 @@ html.theme-fade * {
 .prose-doc th { color: var(--ink); font-weight: 600; background: var(--panel-2); }
 .prose-doc hr { border: 0; border-top: 1px solid var(--hairline); margin: 2.5rem 0; }
 .prose-doc .katex-display { direction: ltr; overflow-x: auto; padding: 0.5rem 0; }
-.prose-doc .katex { color: var(--ink); }
+.prose-doc .katex { color: var(--ink); direction: ltr; unicode-bidi: isolate; }
 
-/* code: two Shiki themes are emitted (light colours inline, dark ones as --shiki-dark variables) */
-html[data-theme="dark"] .prose-doc pre,
+/* code: Shiki emits both themes only as variables (--shiki-light / --shiki-dark), no plain colour,
+   so each theme has to pick its set explicitly — otherwise code is monochrome */
+html[data-theme="light"] .prose-doc pre {
+  background-color: #f6f8fa;
+  color: var(--shiki-light);
+}
+html[data-theme="light"] .prose-doc pre span {
+  color: var(--shiki-light);
+}
+html[data-theme="dark"] .prose-doc pre {
+  background-color: var(--shiki-dark-bg);
+  color: var(--shiki-dark);
+}
 html[data-theme="dark"] .prose-doc pre span {
-  color: var(--shiki-dark) !important;
-  background-color: var(--shiki-dark-bg) !important;
+  color: var(--shiki-dark);
 }
 .prose-doc figure[data-rehype-pretty-code-figure] {
   position: relative;

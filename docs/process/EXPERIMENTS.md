@@ -85,7 +85,7 @@ baseline (multiplicative pickup: 7.3 / 14.6 / 21.0 / 31.2 %). By city tier: top-
 
 | Method | Azar 1404 total |
 |---|---|
-| Final model | 8.28 M |
+| Final model | 8.45 M (8.28 M before the 2026-11-22 calendar fix) |
 | Multiplicative pickup | 8.59 M |
 | Last year × growth | 9.10 M |
 | Seasonal naive | 9.47 M |

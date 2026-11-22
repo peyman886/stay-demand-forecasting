@@ -11,6 +11,7 @@ import logging
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 from functools import cached_property
 from pathlib import Path
 
@@ -185,8 +186,23 @@ class Runner:
 
     def export(self) -> None:
         from .reporting.dashboard import DashboardExporter
+        from .reporting.feature_explainer import FeatureExplainer
 
-        DashboardExporter(self.paths, self.settings).export(self.settings.paths.web_data_dir)
+        out = self.settings.paths.web_data_dir
+        DashboardExporter(self.paths, self.settings).export(out)
+        # worked example of the features chapter, recomputed from the cube and checked against the builders
+        names = pl.read_parquet(self.paths.cities).select("city_code", "name_fa", "province_fa")
+        payload = FeatureExplainer(self.pipeline, names).payload()
+        # the model's final answer for the same cell, so the chapter can set it next to the simple estimates
+        results = pl.read_csv(self.paths.results_csv, try_parse_dates=True)
+        cell = results.filter(
+            (pl.col("cluster_code") == payload["city"]["code"])
+            & (pl.col("checkin") == date.fromisoformat(payload["checkin"]))
+        )
+        payload["forecast"] = float(cell["predicted_demand"].item())
+        path = out / "features.json"
+        path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        log.info("dashboard: %s (%.0f KB)", path.name, path.stat().st_size / 1024)
 
     def report(self) -> None:
         from .reporting.report import HtmlReportBuilder

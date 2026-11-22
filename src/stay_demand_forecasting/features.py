@@ -120,10 +120,14 @@ class CompletionCurveFeatures(FeatureBuilder):
         self._window = window
         self._kappa = kappa
 
-    def build(self, view: AsOfView, grid: SnapshotGrid) -> Features:
+    def components(self, view: AsOfView, grid: SnapshotGrid) -> dict[str, np.ndarray]:
+        """Every intermediate of the curve: raw and shrunk curves, weights and weekday curves.
+
+        ``build`` uses these; the docs' worked example (reporting/feature_explainer.py) shows them.
+        """
         h, t = grid.horizons, grid.t_idx
         past = view.origin_idx - np.arange(self._window)
-        observed = view.tail(past[:, None], h[None, :])  # (C, W, H)  share observed at lead ≥ h
+        observed = view.tail(past[:, None], h[None, :])  # (C, W, H)  searches at lead ≥ h
         final = view.demand(past)  # (C, W)
         num, den = np.nansum(observed, axis=1), np.nansum(final, axis=1)
 
@@ -132,25 +136,44 @@ class CompletionCurveFeatures(FeatureBuilder):
         den_p = np.zeros(self._n_prov)
         np.add.at(num_p, self._prov, num)
         np.add.at(den_p, self._prov, den)
+        # hierarchical shrinkage (empirical Bayes): kappa pseudo-searches of the parent curve
         f_prov = (num_p + self._kappa * f_nat) / (den_p[:, None] + self._kappa)
         f_city = (num + self._kappa * f_prov[self._prov]) / (den[:, None] + self._kappa)
 
-        # weekday adjustment from the national curve of check-ins sharing the target weekday
+        # weekday adjustment: national curve of past check-ins on each weekday, relative to all days
         past_dow = self._dow[past]
-        adj = np.ones(len(h))
-        f_dow = np.empty(len(h))
-        for j, d in enumerate(self._dow[t]):
+        f_by_dow = np.full((7, len(h)), np.nan)
+        for d in range(7):
             same = past_dow == d
-            f_dow[j] = np.nansum(observed[:, same, j]) / max(np.nansum(final[:, same]), 1.0)
-            adj[j] = f_dow[j] / f_nat[j] if f_nat[j] > 0 else 1.0
-        curve = np.clip(f_city * adj[None, :], 1e-3, 1.0)
+            f_by_dow[d] = np.nansum(observed[:, same, :], axis=(0, 1)) / max(np.nansum(final[:, same]), 1.0)
+        f_dow = f_by_dow[self._dow[t], np.arange(len(h))]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            adj = np.where(f_nat > 0, f_dow / f_nat, 1.0)
+            f_city_raw = num / den[:, None]
+        return {
+            "num": num,
+            "den": den,
+            "f_nat": f_nat,
+            "f_prov": f_prov,
+            "den_prov": den_p,
+            "f_city_raw": f_city_raw,
+            "f_city": f_city,
+            "f_by_dow": f_by_dow,
+            "f_dow": f_dow,
+            "adj": adj,
+            "curve": np.clip(f_city * adj[None, :], 1e-3, 1.0),
+        }
 
+    def build(self, view: AsOfView, grid: SnapshotGrid) -> Features:
+        h, t = grid.horizons, grid.t_idx
+        parts = self.components(view, grid)
+        curve = parts["curve"]
         base = grid.base[:, None]
         obs = view.tail(t, h)
         mult = obs / curve
         return {
             "curve_f": curve,
-            "curve_nat": _broadcast(f_dow, view.n_cities, len(h)),
+            "curve_nat": _broadcast(parts["f_dow"], view.n_cities, len(h)),
             "pickup_mult": mult,
             "pickup_mult_rel": mult / base,
             "pickup_rem_rel": (mult - obs) / base,
