@@ -253,3 +253,17 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   `scripts/metric_candidates.py` reproduces the checks behind the dropped candidates; `tests/test_evaluation.py`.
 * Site: validation chapter (metric table, which business metrics and why), results chapter section "از دید تیم
   قیمت‌گذاری" with two charts and the growth table; report section; interview Q&A; run-steps diagram. Numbers in E12.
+
+## Stage 15 — Report completeness and final review (done, 2026-11-24)
+
+* Report: a full section on the target normalisation (`r = R/base`, weight `base`, why the L1 loss equals the WAPE
+  numerator, what the division changes and what the weight prevents, the Tweedie case `Σ base^(p−1) d_p(R, R̂)`, the
+  way back to searches, a worked example) backed by E13; a section on `SearchCube`, tail sums and `AsOfView` with
+  measured gains (`scripts/cube_benchmark.py`: 9× faster than direct Polars queries for the same quantities, checked
+  equal; the whole snapshot table in 5.5 s); the leakage section rewritten as a taxonomy with the guard and the test
+  for each kind; 36 scientific and industry sources (`reporting/references.py`, every DOI checked on Crossref),
+  numbered in order of first citation and listed at the end. The same sources close the glossary page.
+* Final review of every stage (`docs/process/REVIEW.md`): fixed the stale submission ZIP, the missing `evaluate` step in
+  the report's commands, a pip route for `requirements.txt` (tested in a fresh venv), small doc staleness;
+  answered or accepted the rest. `markupsafe` is now a direct dependency (the report imports it).
+* `results.csv` unchanged.

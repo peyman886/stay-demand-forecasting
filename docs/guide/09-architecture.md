@@ -8,7 +8,7 @@
 > - داده یک‌بار خوانده، چک و به مکعب جست‌وجو تبدیل می‌شود؛ هر ویژگی بعد از آن یک lookup روی مکعب است.
 > - هیچ کد ویژگی‌ای خود مکعب را نمی‌بیند، فقط یک «پنجره‌ی as-of» که خواندن آینده را با خطا رد می‌کند؛ نشت داده غیرممکن است، نه فقط نادر.
 > - همه‌ی مدل‌ها یک اینترفیس دارند؛ backtest، پیش‌بینی نهایی، گزارش و همین سایت همه از یک اجرا و یک منبع عدد می‌آیند.
-> - ۴۴ تابع تست، از جمله تستی که ثابت می‌کند داده‌ی آینده روی هیچ ویژگی‌ای اثر ندارد (حتی ویژگی‌های اختیاری).
+> - ۴۶ تابع تست، از جمله تستی که ثابت می‌کند داده‌ی آینده روی هیچ ویژگی‌ای اثر ندارد (حتی ویژگی‌های اختیاری).
 
 ## نقشه‌ی پوشه‌ها
 
@@ -39,9 +39,10 @@ stay-demand-forecasting/
 ├── docs/guide/                   the chapters of this site (one markdown file each)
 ├── scripts/ablation.py           ablation study on the tuning folds
 ├── scripts/feature_study.py      what each optional feature group adds (tuning folds, seed noise)
-├── scripts/cold_start_study.py  forecasting cities the model never trained on (leave-cities-out)
-├── scripts/metric_candidates.py checks behind the business metrics that were dropped (NDCG, Hit@3, …)
-├── scripts/model_study.py        modeling alternatives (target, recursive, per-horizon models, strides, …)
+├── scripts/cold_start_study.py   forecasting cities the model never trained on (leave-cities-out)
+├── scripts/metric_candidates.py  checks behind the business metrics that were dropped (NDCG, Hit@3, …)
+├── scripts/model_study.py        modeling alternatives (target, weight, recursive, per-horizon models, strides, …)
+├── scripts/cube_benchmark.py     cube lookups vs direct Polars queries, timed and checked equal
 ├── tests/                        unit tests, incl. the leakage test and the docs-sync test
 ├── web/                          this site (Next.js, static export)
 └── outputs/                      results.csv + report
@@ -115,11 +116,11 @@ stay-demand-forecasting/
 | `test_metrics_and_backtest.py` | WAPE و bias درست حساب می‌شوند؛ origin هر fold آخرین روز ماه قبل است؛ آموزش فقط برچسب کامل دارد؛ پیش‌بینی هیچ‌وقت کمتر از O نیست؛ مقدارهای SHAP دقیقاً پیش‌بینی را می‌سازند و سهم‌ها جمعشان یک است |
 | `test_calendar.py` | ماه‌های جلالی، روز هفته، تعطیلی‌های رسمی و فاصله تا تعطیلی بعدی (حتی بعد از پایان بازه‌ی داده) |
 | `test_calibration.py` | ضریب k کم‌برآوردی ساختگی را پیدا می‌کند؛ بازه‌ی conformal پوشش اسمی دارد |
-| `test_model_variants.py` | کپی مکعبِ روش بازگشتی آینده را فراموش می‌کند و هر روز تازه در lead درست می‌نشیند؛ برچسب «فردا» درست است؛ مدل هر گروه افق فقط سطرهای خودش را می‌بیند؛ هدف y هیچ‌وقت کمتر از O پیش‌بینی نمی‌کند |
+| `test_model_variants.py` | کپی مکعبِ روش بازگشتی آینده را فراموش می‌کند و هر روز تازه در lead درست می‌نشیند؛ برچسب «فردا» درست است؛ مدل هر گروه افق فقط سطرهای خودش را می‌بیند؛ هدف y هیچ‌وقت کمتر از O پیش‌بینی نمی‌کند؛ هدف نرمال‌شده هر برگ را «سهمی از base» می‌خواند و هدف خام «تعداد جست‌وجو» |
 | `test_geo_and_quality.py` | ray casting با قاعده‌ی زوج و فرد (حتی با سوراخ)، فاصله تا مرز، ساده‌سازی مرز؛ تکه‌های هم‌نام یکی می‌شوند و درز بینشان مرز نیست؛ شهر نزدیک مرز از شهر استان دیگر جدا می‌شود و اسم هیچ‌وقت از آن طرف مرز شهرستان نمی‌آید؛ چهار جای معروف روی مرزهای واقعی (آذرشهر در آذربایجان شرقی، پردیس)؛ جهش ربات از رویداد جدا می‌شود و فقط جهش ربات پاک می‌شود؛ برآورد جست‌وجوهای بعد از lead ۵۹ از یک دنباله‌ی هندسی |
 | `test_evaluation.py` | خطای سطح و شکل WAPE را درست تقسیم می‌کنند (پیش‌بینی دو برابر فقط خطای سطح دارد، پیش‌بینی صاف فقط خطای شکل)؛ شب‌های پرتقاضا به سطح حساس نیستند؛ کم و بیش‌برآورد همان <bdi>(WAPE ∓ bias)/2</bdi> و اختلاف رشدها همان <bdi>bias × (1 + g)</bdi> است |
 | `test_new_city.py` | شهری که مدل ندیده کرش نمی‌کند: چند شهر بدون مشخصات در `cities.csv` با هشدار کنار گذاشته می‌شوند ولی فایل شهرهای خراب اجرا را متوقف می‌کند؛ شناسه‌ی شهرِ دیده‌نشده همان شاخه‌ی «شناسه‌ی گم‌شده» را می‌رود؛ شهر بدون هیچ تاریخچه پیش‌بینی محدود و نزدیک صفر می‌گیرد |
-| `test_docs_sync.py` | این سایت با کد هم‌گام است: هر ویژگی و هر شکل و هر تکه کدی که فصل‌ها نشان می‌دهند واقعاً وجود دارد |
+| `test_docs_sync.py` | این سایت با کد هم‌گام است: هر ویژگی و هر شکل و هر تکه کدی که فصل‌ها نشان می‌دهند واقعاً وجود دارد، و هر منبعی که گزارش ارجاع می‌دهد در صفحه‌ی واژه‌نامه و منابع هم آمده |
 
 تست‌ها با داده‌ی ساختگی کوچک اجرا می‌شوند و به فایل‌های داده نیازی ندارند (فقط فایل‌های مرز، که خودشان در مخزن‌اند).
 

@@ -61,7 +61,10 @@ Finally open the changed pages in the browser (light and dark theme, and a phone
   and in the README. Known boundary errors are fixed by shape id in `geo.BOUNDARY_FIXES`.
 * `scripts/feature_study.py`, `scripts/model_study.py` and `scripts/cold_start_study.py` (cities the model never trained
   on): experiments on the tuning folds against a seed-noise band; a change is adopted only if it also holds on the
-  hold-out (D-014 … D-017 in `docs/process/DECISIONS.md`).
+  hold-out (D-014 … D-017 in `docs/process/DECISIONS.md`). `scripts/cube_benchmark.py` times the cube against direct
+  Polars queries; the report quotes its `artifacts/cube_benchmark.json` when present.
+* `reporting/references.py`: the report's sources (DOI or page checked); the report numbers them in order of first
+  `cite(...)`, and `docs/guide/13-glossary.md` lists the same links (checked by `tests/test_docs_sync.py`).
 * `docs/guide/`: the chapters shown on the site (four sections, defined in `web/src/lib/sitemap.ts`); every chapter
   opens with a short "در یک نگاه" summary; `docs/process/`: progress log, decisions, experiments.
 * `web/`: Next.js 16 static export; data comes from `web/public/data/*.json` written by `sdf export`.

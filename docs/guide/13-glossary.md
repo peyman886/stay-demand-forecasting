@@ -1,6 +1,6 @@
-# واژه‌نامه
+# واژه‌نامه و منابع
 
-معنی دقیق اصطلاح‌هایی که در کد، گزارش و این سایت به کار رفته‌اند، به ترتیبی که در کار پیش می‌آیند. هر اصطلاح در فصل مربوطش با مثال توضیح داده شده؛ اینجا فقط تعریف کوتاهش آمده تا بشود سریع مرور کرد.
+معنی دقیق اصطلاح‌هایی که در کد، گزارش و این سایت به کار رفته‌اند، به ترتیبی که در کار پیش می‌آیند. هر اصطلاح در فصل مربوطش با مثال توضیح داده شده؛ اینجا فقط تعریف کوتاهش آمده تا بشود سریع مرور کرد. در آخر صفحه منابع علمی و صنعتی‌ای آمده که روش به آن‌ها تکیه دارد.
 
 ## مسئله
 
@@ -80,3 +80,56 @@
 | triangulation | مقایسه‌ی عدد نهایی با عدد چند روش مستقل در همان cutoff برای سنجش معقول بودن |
 | تجمیع / خوشه | جمع کردن چند شهر در یک واحد خروجی؛ WAPE را مکانیکی کم می‌کند و صورت مسئله جریمه‌اش می‌کند |
 | ناهمخوانی آموزش و پیش‌بینی (<bdi>train/serve skew</bdi>) | وقتی یک ویژگی در داده‌ی آموزش درست حساب شود و در سطرهای پیش‌بینی جور دیگری؛ مثل باگ تقویم که برای آذر ۱۴۰۴ تعطیلی ۱۳ دی را نمی‌دید |
+
+## منابع
+
+منابعی که روش این پروژه به آن‌ها تکیه دارد؛ گزارش PDF همین‌ها را با شماره در متن ارجاع می‌دهد. هر DOI با رکورد
+Crossref و هر پیوند دیگر با خود صفحه چک شد.
+
+### قاب مسئله: pickup، nowcasting و جست‌وجو به‌عنوان سیگنال
+
+<p dir="ltr">Weatherford, L. R., & Kimes, S. E. (2003). A comparison of forecasting methods for hotel revenue management. International Journal of Forecasting, 19(3), 401–415. <a href="https://doi.org/10.1016/S0169-2070(02)00011-0">https://doi.org/10.1016/S0169-2070(02)00011-0</a></p>
+<p dir="ltr">Talluri, K. T., & van Ryzin, G. J. (2004). The Theory and Practice of Revenue Management. Springer. <a href="https://doi.org/10.1007/b139000">https://doi.org/10.1007/b139000</a></p>
+<p dir="ltr">Pereira, L. N. (2016). An introduction to helpful forecasting methods for hotel revenue management. International Journal of Hospitality Management, 58, 13–23. <a href="https://doi.org/10.1016/j.ijhm.2016.07.003">https://doi.org/10.1016/j.ijhm.2016.07.003</a></p>
+<p dir="ltr">Mack, T. (1993). Distribution-free calculation of the standard error of chain ladder reserve estimates. ASTIN Bulletin, 23(2), 213–225. <a href="https://doi.org/10.2143/AST.23.2.2005092">https://doi.org/10.2143/AST.23.2.2005092</a></p>
+<p dir="ltr">Höhle, M., & an der Heiden, M. (2014). Bayesian nowcasting during the STEC O104:H4 outbreak in Germany, 2011. Biometrics, 70(4), 993–1002. <a href="https://doi.org/10.1111/biom.12194">https://doi.org/10.1111/biom.12194</a></p>
+<p dir="ltr">Choi, H., & Varian, H. (2012). Predicting the present with Google Trends. Economic Record, 88(s1), 2–9. <a href="https://doi.org/10.1111/j.1475-4932.2012.00809.x">https://doi.org/10.1111/j.1475-4932.2012.00809.x</a></p>
+<p dir="ltr">Pan, B., Wu, D. C., & Song, H. (2012). Forecasting hotel room demand using search engine data. Journal of Hospitality and Tourism Technology, 3(3), 196–210. <a href="https://doi.org/10.1108/17579881211264486">https://doi.org/10.1108/17579881211264486</a></p>
+<p dir="ltr">Haensel, A., & Koole, G. (2011). Booking horizon forecasting with dynamic updating: A case study of hotel reservation data. International Journal of Forecasting, 27(3), 942–960. <a href="https://doi.org/10.1016/j.ijforecast.2010.10.004">https://doi.org/10.1016/j.ijforecast.2010.10.004</a></p>
+<p dir="ltr">Katz, H., Savage, E., & Coles, P. (2025). Lead times in flux: Analyzing Airbnb booking dynamics during global upheavals (2018–2022). arXiv:2501.10535. <a href="https://arxiv.org/abs/2501.10535">https://arxiv.org/abs/2501.10535</a></p>
+
+### داده، ابزار و نشت داده
+
+<p dir="ltr">Runfola, D., et al. (2020). geoBoundaries: A global database of political administrative boundaries. PLOS ONE, 15(4), e0231866. <a href="https://doi.org/10.1371/journal.pone.0231866">https://doi.org/10.1371/journal.pone.0231866</a></p>
+<p dir="ltr">vacanza/holidays: Open World Holidays Framework (python-holidays), country IR. <a href="https://github.com/vacanza/holidays">https://github.com/vacanza/holidays</a></p>
+<p dir="ltr">Harris, C. R., et al. (2020). Array programming with NumPy. Nature, 585, 357–362. <a href="https://doi.org/10.1038/s41586-020-2649-2">https://doi.org/10.1038/s41586-020-2649-2</a></p>
+<p dir="ltr">Polars user guide (DataFrame library in Rust with a Python API). <a href="https://docs.pola.rs/">https://docs.pola.rs/</a></p>
+<p dir="ltr">Kaufman, S., Rosset, S., Perlich, C., & Stitelman, O. (2012). Leakage in data mining: Formulation, detection, and avoidance. ACM Transactions on Knowledge Discovery from Data, 6(4), 15:1–15:21. <a href="https://doi.org/10.1145/2382577.2382579">https://doi.org/10.1145/2382577.2382579</a></p>
+<p dir="ltr">Kapoor, S., & Narayanan, A. (2023). Leakage and the reproducibility crisis in machine-learning-based science. Patterns, 4(9), 100804. <a href="https://doi.org/10.1016/j.patter.2023.100804">https://doi.org/10.1016/j.patter.2023.100804</a></p>
+<p dir="ltr">Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., & Gulin, A. (2018). CatBoost: unbiased boosting with categorical features. Advances in Neural Information Processing Systems 31. <a href="https://arxiv.org/abs/1706.09516">https://arxiv.org/abs/1706.09516</a></p>
+
+### ویژگی، مدل و تابع زیان
+
+<p dir="ltr">Airbnb Engineering & Data Science (2026). When history fails you, borrow from geography. <a href="https://airbnb.tech/data/when-history-fails-you-borrow-from-geography/">https://airbnb.tech/data/when-history-fails-you-borrow-from-geography/</a></p>
+<p dir="ltr">Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. Advances in Neural Information Processing Systems 30. <a href="https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html">https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html</a></p>
+<p dir="ltr">Fisher, W. D. (1958). On grouping for maximum homogeneity. Journal of the American Statistical Association, 53(284), 789–798. <a href="https://doi.org/10.1080/01621459.1958.10501479">https://doi.org/10.1080/01621459.1958.10501479</a></p>
+<p dir="ltr">LightGBM documentation: Optimal split for categorical features. <a href="https://lightgbm.readthedocs.io/en/latest/Features.html#optimal-split-for-categorical-features">https://lightgbm.readthedocs.io/en/latest/Features.html#optimal-split-for-categorical-features</a></p>
+<p dir="ltr">Montero-Manso, P., & Hyndman, R. J. (2021). Principles and algorithms for forecasting groups of time series: Locality and globality. International Journal of Forecasting, 37(4), 1632–1653. <a href="https://doi.org/10.1016/j.ijforecast.2021.03.004">https://doi.org/10.1016/j.ijforecast.2021.03.004</a></p>
+<p dir="ltr">Gneiting, T. (2011). Making and evaluating point forecasts. Journal of the American Statistical Association, 106(494), 746–762. <a href="https://doi.org/10.1198/jasa.2011.r10138">https://doi.org/10.1198/jasa.2011.r10138</a></p>
+<p dir="ltr">Hyndman, R. J. (2025, August 8). WAPE: Weighted absolute percentage error. Hyndsight blog. <a href="https://robjhyndman.com/hyndsight/wape.html">https://robjhyndman.com/hyndsight/wape.html</a></p>
+<p dir="ltr">Hyndman, R. J., & Koehler, A. B. (2006). Another look at measures of forecast accuracy. International Journal of Forecasting, 22(4), 679–688. <a href="https://doi.org/10.1016/j.ijforecast.2006.03.001">https://doi.org/10.1016/j.ijforecast.2006.03.001</a></p>
+<p dir="ltr">Jørgensen, B. (1987). Exponential dispersion models. Journal of the Royal Statistical Society: Series B, 49(2), 127–145. <a href="https://doi.org/10.1111/j.2517-6161.1987.tb01685.x">https://doi.org/10.1111/j.2517-6161.1987.tb01685.x</a></p>
+<p dir="ltr">Zhou, H., Qian, W., & Yang, Y. (2022). Tweedie gradient boosting for extremely unbalanced zero-inflated data. Communications in Statistics – Simulation and Computation, 51, 5507–5529. <a href="https://doi.org/10.1080/03610918.2020.1772302">https://doi.org/10.1080/03610918.2020.1772302</a></p>
+<p dir="ltr">Viverit, L., Heo, C. Y., Pereira, L. N., & Tiana, G. (2023). Application of machine learning to cluster hotel booking curves for hotel demand forecasting. International Journal of Hospitality Management, 111, 103455. <a href="https://doi.org/10.1016/j.ijhm.2023.103455">https://doi.org/10.1016/j.ijhm.2023.103455</a></p>
+<p dir="ltr">Makridakis, S., Spiliotis, E., & Assimakopoulos, V. (2022). M5 accuracy competition: Results, findings, and conclusions. International Journal of Forecasting, 38(4), 1346–1364. <a href="https://doi.org/10.1016/j.ijforecast.2021.11.013">https://doi.org/10.1016/j.ijforecast.2021.11.013</a></p>
+<p dir="ltr">Bojer, C. S., & Meldgaard, J. P. (2021). Kaggle forecasting competitions: An overlooked learning opportunity. International Journal of Forecasting, 37(2), 587–603. <a href="https://doi.org/10.1016/j.ijforecast.2020.07.007">https://doi.org/10.1016/j.ijforecast.2020.07.007</a></p>
+<p dir="ltr">Kaggle (2018). Recruit Restaurant Visitor Forecasting (competition and winning solutions). <a href="https://www.kaggle.com/c/recruit-restaurant-visitor-forecasting">https://www.kaggle.com/c/recruit-restaurant-visitor-forecasting</a></p>
+
+### ارزیابی، بازه و توضیح‌پذیری
+
+<p dir="ltr">Tashman, L. J. (2000). Out-of-sample tests of forecasting accuracy: an analysis and review. International Journal of Forecasting, 16(4), 437–450. <a href="https://doi.org/10.1016/S0169-2070(00)00065-0">https://doi.org/10.1016/S0169-2070(00)00065-0</a></p>
+<p dir="ltr">Bergmeir, C., & Benítez, J. M. (2012). On the use of cross-validation for time series predictor evaluation. Information Sciences, 191, 192–213. <a href="https://doi.org/10.1016/j.ins.2011.12.028">https://doi.org/10.1016/j.ins.2011.12.028</a></p>
+<p dir="ltr">Vovk, V., Gammerman, A., & Shafer, G. (2005). Algorithmic Learning in a Random World. Springer. <a href="https://doi.org/10.1007/b106715">https://doi.org/10.1007/b106715</a></p>
+<p dir="ltr">Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J., & Wasserman, L. (2018). Distribution-free predictive inference for regression. Journal of the American Statistical Association, 113(523), 1094–1111. <a href="https://doi.org/10.1080/01621459.2017.1307116">https://doi.org/10.1080/01621459.2017.1307116</a></p>
+<p dir="ltr">Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. Advances in Neural Information Processing Systems 30. <a href="https://arxiv.org/abs/1705.07874">https://arxiv.org/abs/1705.07874</a></p>
+<p dir="ltr">Lundberg, S. M., et al. (2020). From local explanations to global understanding with explainable AI for trees. Nature Machine Intelligence, 2, 56–67. <a href="https://doi.org/10.1038/s42256-019-0138-9">https://doi.org/10.1038/s42256-019-0138-9</a></p>
