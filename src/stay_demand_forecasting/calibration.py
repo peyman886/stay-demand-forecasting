@@ -52,6 +52,24 @@ class RemainingScaleCalibrator:
         return cls(float(data["factor"]), dict(data["per_fold"]))
 
 
+@dataclass
+class HorizonScaleCalibrator:
+    """One scale ``k`` per horizon bucket (model study): the median over tuning folds of each fold's WAPE-optimal
+    ``k`` within the bucket. Compared with the single global ``k`` leave-one-fold-out in scripts/model_study.py."""
+
+    factors: dict[str, float] = field(default_factory=dict)
+
+    def fit(self, predictions: pl.DataFrame) -> HorizonScaleCalibrator:
+        """``predictions``: rows with fold, h_bucket, obs, y, y_hat (uncalibrated)."""
+        for (bucket,), rows in predictions.group_by("h_bucket"):
+            self.factors[str(bucket)] = RemainingScaleCalibrator().fit(rows).factor
+        return self
+
+    def apply(self, obs: np.ndarray, y_hat: np.ndarray, h_bucket: np.ndarray) -> np.ndarray:
+        k = np.array([self.factors.get(str(b), 1.0) for b in h_bucket])
+        return obs + k * (y_hat - obs)
+
+
 H_EDGES = (7, 14, 21)  # horizon buckets 1–7, 8–14, 15–21, 22–31
 TIER_EDGES = (100.0, 1000.0)  # city scale (base): small < 100 ≤ medium < 1000 ≤ large
 

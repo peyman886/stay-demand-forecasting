@@ -36,7 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("validate", help="check the raw data assumptions").set_defaults(func=cmd_validate)
-    steps = ("eda", "backtest", "forecast", "export", "report")
+    steps = ("eda", "backtest", "evaluate", "forecast", "export", "report")
     for name in steps:
         p = sub.add_parser(name, help=f"run the '{name}' step (and what it needs)")
         p.set_defaults(func=cmd_run, steps=(name,))

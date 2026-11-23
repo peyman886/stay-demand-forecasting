@@ -1,14 +1,105 @@
-# Persian display names for GeoNames places returned by reverse geocoding (display only).
-# City names in the dataset are anonymised codes; names are the *nearest* GeoNames town to the
-# given lat/long, so treat them as approximate.
-provinces:
-  987: {en: Tehran, fa: تهران}
-  149: {en: Mazandaran, fa: مازندران}
-  754: {en: Gilan, fa: گیلان}
-  490: {en: Hormozgan, fa: هرمزگان}
-  289: {en: Razavi Khorasan, fa: خراسان رضوی}
-  929: {en: Alborz, fa: البرز}
-  424: {en: Isfahan, fa: اصفهان}
+# Persian display names (display only). City names in the dataset are anonymised codes: a city's name is the
+# nearest GeoNames town *inside the same county* as its coordinates (geo.py), so treat it as approximate.
+provinces_fa:   # every province of the geoBoundaries ADM1 file; each anonymised province code gets its name from the polygons
+  Alborz: البرز
+  Ardabil: اردبیل
+  Bushehr: بوشهر
+  Chaharmahal and Bakhtiari: چهارمحال و بختیاری
+  East Azerbaijan: آذربایجان شرقی
+  Fars: فارس
+  Gilan: گیلان
+  Golestan: گلستان
+  Hamadan: همدان
+  Hormozgan: هرمزگان
+  Ilam: ایلام
+  Isfahan: اصفهان
+  Kerman: کرمان
+  Kermanshah: کرمانشاه
+  Khuzestan: خوزستان
+  Kohgiluyeh and Boyer-Ahmad: کهگیلویه و بویراحمد
+  Kurdistan: کردستان
+  Lorestan: لرستان
+  Markazi: مرکزی
+  Mazandaran: مازندران
+  North Khorasan: خراسان شمالی
+  Qazvin: قزوین
+  Qom: قم
+  Razavi Khorasan: خراسان رضوی
+  Semnan: سمنان
+  Sistan and Baluchestan: سیستان و بلوچستان
+  South Khorasan: خراسان جنوبی
+  Tehran: تهران
+  West Azerbaijan: آذربایجان غربی
+  Yazd: یزد
+  Zanjan: زنجان
+
+counties_fa:   # county (geoBoundaries ADM2) names used as labels when no town of the county is within 15 km
+  Abbasabad: عباس‌آباد
+  Abumusa: ابوموسی
+  Amol: آمل
+  Aran and Bidgol: آران و بیدگل
+  Ardestan: اردستان
+  Astan-e-Ashrafieh: آستانه اشرفیه
+  Babol: بابل
+  Baharestan: بهارستان
+  Bandar-e-Lengeh: بندر لنگه
+  Barkhar: برخوار
+  Bastak: بستک
+  Buin and Miandasht: بوئین و میاندشت
+  Chalus: چالوس
+  Chenaran: چناران
+  Damavand: دماوند
+  Davarzan: داورزن
+  Firuzkuh: فیروزکوه
+  Fuman: فومن
+  Hajiabad: حاجی‌آباد
+  Isfahan County: اصفهان
+  Karaj: کرج
+  Kashan: کاشان
+  Kashmar: کاشمر
+  Kelardasht: کلاردشت
+  Khaf: خواف
+  Khur and Biabanak: خور و بیابانک
+  Lenjan: لنجان
+  Mahmudabad: محمودآباد
+  Mashhad: مشهد
+  Mobarakeh: مبارکه
+  Nain: نائین
+  Najafabad: نجف‌آباد
+  Natanz: نطنز
+  Neyshabur: نیشابور
+  Noshahr: نوشهر
+  Nur: نور
+  Pardis: پردیس
+  Parsian: پارسیان
+  Qeshm: قشم
+  Ramsar: رامسر
+  Rasht: رشت
+  Rey: ری
+  Rudbar: رودبار
+  Rudsar: رودسر
+  Sabzevar: سبزوار
+  Sari: ساری
+  Savadkuh-e-Shomali: سوادکوه شمالی
+  Savdkuh: سوادکوه
+  Savojbolagh: ساوجبلاغ
+  Semirom: سمیرم
+  Shahariar: شهریار
+  Shahin Shahr and Meymeh: شاهین‌شهر و میمه
+  Shemiranat: شمیرانات
+  Siahkal: سیاهکل
+  Simorgh: سیمرغ
+  Talesh: تالش
+  Taybad: تایباد
+  Torbat-e-Heydarieh: تربت حیدریه
+  Torbat-e-jam: تربت جام
+
+overrides:   # verified by hand: well-known places missing from GeoNames' >1000-population list (code → name)
+  6520: {en: Hormuz, fa: هرمز}          # 27.091N 56.457E = the town of Hormuz on Hormuz Island (Qeshm county)
+  2101: {en: Masuleh, fa: ماسوله}       # 37.156N 48.989E = Masuleh village (Fuman county)
+  9879: {en: Chaboksar, fa: چابکسر}     # 36.975N 50.555E, 1.6 km from Chaboksar (Rudsar county)
+  8856: {en: Lavasan, fa: لواسان}       # 35.819N 51.637E = Lavasan (Shemiranat county)
+  7274: {en: Shirgah, fa: شیرگاه}       # 36.290N 52.881E = Shirgah, seat of North Savadkuh county
 
 places:
   Ab Bar: آب‌بر

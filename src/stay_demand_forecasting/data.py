@@ -13,6 +13,10 @@ from .config import FilesConfig
 SEARCH_SCHEMA = {"log_date": pl.Date, "city_code": pl.Int32, "checkin": pl.Date, "search_count": pl.Int64}
 CITY_SCHEMA = {"city_code": pl.Int32, "province_code": pl.Int32, "lat": pl.Float64, "long": pl.Float64}
 KEY = ("log_date", "city_code", "checkin")
+# Searches of cities missing from cities.csv (a city added to the site before its metadata): up to this share of
+# all searches they are dropped with a warning and every known city is still forecast; more points at a broken
+# metadata file and stops the run.
+UNKNOWN_CITY_MAX_SHARE = 0.01
 
 
 @dataclass(frozen=True)
@@ -122,9 +126,13 @@ class DataValidator:
             raw.history["checkin"].max() <= self._cutoff,
             f"max checkin = {raw.history['checkin'].max()}",
         )
-        known = set(raw.cities["city_code"].to_list())
-        unknown = set(raw.searches["city_code"].unique().to_list()) - known
-        report.add("every searched city has metadata", not unknown, f"{len(unknown)} unknown cities")
+        unknown = raw.searches.filter(~pl.col("city_code").is_in(raw.cities["city_code"].to_list()))
+        share = unknown["search_count"].sum() / max(raw.searches["search_count"].sum(), 1)
+        report.add(
+            f"searches of cities missing from cities.csv ≤ {UNKNOWN_CITY_MAX_SHARE:.0%} (dropped)",
+            share <= UNKNOWN_CITY_MAX_SHARE,
+            f"{unknown['city_code'].n_unique()} unknown cities, {share:.2%} of searches",
+        )
         report.add(
             "city metadata unique",
             raw.cities["city_code"].n_unique() == raw.cities.height,

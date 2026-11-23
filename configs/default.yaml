@@ -12,6 +12,9 @@ files:
   evaluation: evaluation.csv
   cities: cities.csv
 
+data:
+  clean_spikes: false     # bot-like city-days → a typical day before the cube (E10: measured, not adopted unless it helps)
+
 forecast:
   cutoff: 2025-11-21        # Aban 30, 1404 — last observable log date
   target_month: [1404, 9]   # Azar 1404 (Jalali year, month)
@@ -24,6 +27,10 @@ features:
   growth_shrinkage: 2000.0  # pseudo-count pulling city YoY growth to national growth
   use_city_category: true   # city id as a categorical feature (E3/E4: better on every tuning fold)
   base_statistic: mean      # city scale = mean | median of the last 28 completed check-ins
+  # Optional research-review groups (pipeline.EXTRA_GROUPS): lead_mix, activity, pace, long_level, calendar_extra,
+  # last_year_align, geo, curve_drift. E8: all eight cut tuning WAPE by 0.9 pt but hold-out WAPE rose 9.8 % → 10.2 %,
+  # so they stay off; switch any on by name (scripts/feature_study.py measures them).
+  extra_groups: []
 
 backtest:
   first_fold: [1403, 9]     # Azar 1403
