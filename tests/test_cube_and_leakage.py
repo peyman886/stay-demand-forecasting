@@ -41,7 +41,8 @@ def test_future_reads_raise(cube: SearchCube) -> None:
         cube.as_of(date(2025, 5, 1))  # after the last logged day
 
 
-def test_snapshot_features_invariant_to_future_data(cube, cities, province_idx) -> None:
+@pytest.mark.parametrize("candidates", [False, True], ids=["model", "candidate-groups"])
+def test_snapshot_features_invariant_to_future_data(cube, cities, province_idx, candidates) -> None:
     """Replace every cell logged after the origin with random noise: features must not change."""
     origin = date(2025, 2, 10)
     o = cube.axis.index(origin)
@@ -53,8 +54,8 @@ def test_snapshot_features_invariant_to_future_data(cube, cities, province_idx) 
     noisy[:, future] = np.random.default_rng(99).integers(0, 10_000, size=noisy[:, future].shape)
     other = SearchCube(noisy, cube.city_codes, DateAxis(START, N_DAYS), LAST_LOG)
 
-    a = make_builder(cube, cities, province_idx).build(origin)
-    b = make_builder(other, cities, province_idx).build(origin)
+    a = make_builder(cube, cities, province_idx, candidates).build(origin)
+    b = make_builder(other, cities, province_idx, candidates).build(origin)
     assert a.columns == b.columns
     for col in a.columns:
         assert a[col].equals(b[col], null_equal=True) or np.allclose(

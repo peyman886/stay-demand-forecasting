@@ -24,6 +24,13 @@ from . import charts
 from .results import FINAL, MODEL_LABELS, ResultBundle, jalali_label
 
 log = logging.getLogger(__name__)
+DAYTYPE_FA = {
+    "holiday": "تعطیل رسمی",
+    "holiday_eve": "روز قبل از تعطیل رسمی",
+    "thursday": "پنجشنبه (قبل از جمعه)",
+    "friday": "جمعه",
+    "workday": "روز کاری عادی",
+}
 TEMPLATES = Path(__file__).parent / "templates"
 FONT_CANDIDATES = (
     PROJECT_ROOT / "src" / "stay_demand_forecasting" / "reporting" / "assets" / "Vazirmatn-Variable.woff2",
@@ -124,6 +131,29 @@ class HtmlReportBuilder:
             .sort("h_bucket")
             .to_dicts(),
             "tiers": b.tier_table.filter(pl.col("model") == FINAL).to_dicts(),
+            "sizes": b.size_table.filter(pl.col("model") == FINAL).to_dicts(),
+            "province_errors": b.province_table.filter(pl.col("model") == FINAL).to_dicts(),
+            "daytypes": b.daytype_table.filter(pl.col("model") == FINAL).to_dicts(),
+            "daytype_fa": DAYTYPE_FA,
+            "error_cities": b.city_errors.head(10).to_dicts(),
+            "shap_by_h": self._shap_table(),
+            "sparsity": b.eda("sparsity_summary").row(0, named=True),
+            # business view of the hold-out folds (sdf evaluate, E12); empty lists if the step has not run
+            "business": b.business["summary"].to_dicts(),
+            "business_growth": (
+                b.business["growth"].filter(pl.col("model") == FINAL).sort("fold_start").to_dicts()
+                if b.business["growth"].height
+                else []
+            ),
+            "quality": {r["id"]: r for r in b.eda("quality_summary").iter_rows(named=True)},
+            "geo_total": b.eda("geo_cities").height,
+            # cities whose point lies outside their code's province, nearest to the border first
+            "geo_flagged": b.eda("geo_cities")
+            .filter(pl.col("geo_status") != "ok")
+            .with_columns(pl.col("border_km").abs())
+            .sort("border_km")
+            .to_dicts(),
+            "geo_flagged_share": float(b.eda("geo_cities").filter(pl.col("geo_status") != "ok")["volume_share"].sum()),
             "coverage": b.coverage.to_dicts(),
             "aggregation": b.aggregation.to_dicts(),
             "provinces": b.province_forecast.to_dicts(),
@@ -152,6 +182,12 @@ class HtmlReportBuilder:
                 "holdout_azar": charts.holdout_daily_chart(b.predictions, "Azar 1403", FINAL),
             },
         }
+
+    def _shap_table(self, n: int = 12) -> list[dict]:
+        """Top features by SHAP share, with their share inside each horizon bucket."""
+        imp = self._b.shap_importance
+        wide = imp.pivot(on="h_bucket", index="feature", values="share")
+        return wide.sort("all", descending=True).head(n).to_dicts()
 
     @staticmethod
     def _font_face() -> str:

@@ -382,15 +382,17 @@ export function SplitCompare() {
 export function RunSteps() {
   const id = "arrow-run";
   const steps = [
-    { cmd: "sdf validate", fa: "چک فرض‌های داده", out: "artifacts/validation.md" },
-    { cmd: "sdf eda", fa: "جدول‌های EDA", out: "artifacts/eda/*.parquet" },
-    { cmd: "sdf backtest", fa: "۱۲ fold + کالیبراسیون", out: "artifacts/backtest/" },
-    { cmd: "sdf forecast", fa: "مدل نهایی، آذر ۱۴۰۴", out: "outputs/results.csv" },
-    { cmd: "sdf export", fa: "داده‌ی این سایت", out: "web/public/data/*.json" },
-    { cmd: "sdf report", fa: "گزارش HTML و PDF", out: "outputs/report.*" },
+    // seven boxes in 960 px: each output is named by its file; the folders are in the run chapter table
+    { cmd: "sdf validate", fa: "چک فرض‌های داده", out: "validation.md" },
+    { cmd: "sdf eda", fa: "جدول‌های EDA", out: "eda/*.parquet" },
+    { cmd: "sdf backtest", fa: "۱۲ fold + کالیبراسیون", out: "backtest/*" },
+    { cmd: "sdf evaluate", fa: "نگاه کسب‌وکاری", out: "business_*" },
+    { cmd: "sdf forecast", fa: "مدل نهایی، آذر ۱۴۰۴", out: "results.csv" },
+    { cmd: "sdf export", fa: "داده‌ی این سایت", out: "data/*.json" },
+    { cmd: "sdf report", fa: "گزارش HTML و PDF", out: "report.html/pdf" },
   ];
-  const w = 140;
-  const gap = 20;
+  const w = 122;
+  const gap = 14;
   return (
     <Wide>
       <svg viewBox="0 0 960 170" className="h-auto w-full" role="img" aria-label="مرحله‌های اجرای pipeline و خروجی هر کدام">
@@ -399,7 +401,7 @@ export function RunSteps() {
           const x = 10 + i * (w + gap);
           return (
             <g key={s.cmd}>
-              <Node b={{ x, y: 30, w, title: s.cmd, sub: s.fa, tone: i === 3 ? "out" : "core", mono: true }} />
+              <Node b={{ x, y: 30, w, title: s.cmd, sub: s.fa, tone: s.cmd === "sdf forecast" ? "out" : "core", mono: true }} />
               {i < steps.length - 1 ? <Arrow id={id} d={`M ${x + w + 2} 58 L ${x + w + gap - 2} 58`} /> : null}
               <text x={x + w / 2} y={112} textAnchor="middle" style={{ fill: "var(--muted)", fontSize: 11, fontFamily: MONO }}>
                 {s.out}

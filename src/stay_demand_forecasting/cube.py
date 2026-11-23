@@ -114,6 +114,17 @@ class SearchCube:
             raise LeakageError("final demand requested for check-ins that are not complete yet")
         return self._gather(t_idx, np.zeros_like(t_idx))
 
+    def logged_at(self, c_idx: np.ndarray, t_idx: np.ndarray, lead: np.ndarray) -> np.ndarray:
+        """Searches of city ``c`` for check-in ``t`` logged at exactly ``lead`` — for *labels only*.
+
+        NaN where that log day (``t − lead``) is after the last logged day or ``t`` is off the axis.
+        """
+        c_idx, t_idx, lead = np.broadcast_arrays(np.asarray(c_idx), np.asarray(t_idx), np.asarray(lead))
+        ok = (t_idx >= 0) & (t_idx < self._axis.size) & (lead >= 0) & (t_idx - lead <= self._last_log_idx)
+        safe_t, safe_l = np.where(ok, t_idx, 0), np.clip(lead, 0, self._max_lead)
+        values = self._tail[c_idx, safe_t, safe_l].astype(np.float64) - self._tail[c_idx, safe_t, safe_l + 1]
+        return np.where(ok, values, np.nan)
+
     def _gather(self, t_idx: np.ndarray, lead: np.ndarray) -> np.ndarray:
         t_idx, lead = np.broadcast_arrays(np.asarray(t_idx), np.asarray(lead))
         valid = (t_idx >= 0) & (t_idx < self._axis.size)

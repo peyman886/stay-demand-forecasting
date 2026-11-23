@@ -8,15 +8,24 @@ import numpy as np
 import polars as pl
 import pytest
 
-from stay_demand_forecasting.calendar import IranCalendar
+from stay_demand_forecasting.calendar import IranCalendar, same_jalali_day_last_year
 from stay_demand_forecasting.cube import DateAxis, SearchCube
 from stay_demand_forecasting.features import (
+    ActivityFeatures,
     AdditivePickupFeatures,
+    CalendarExtraFeatures,
     CalendarFeatures,
+    CityProfileFeatures,
     CompletionCurveFeatures,
+    CurveDriftFeatures,
+    GeoFeatures,
+    LastYearAlignFeatures,
+    LeadMixFeatures,
     LevelFeatures,
+    LongLevelFeatures,
     MarketFeatures,
     ObservedFeatures,
+    PaceFeatures,
     SeasonalFeatures,
     SnapshotBuilder,
     StaticCityFeatures,
@@ -63,7 +72,9 @@ def cube() -> SearchCube:
     return SearchCube(make_counts(), np.array([11, 22, 33, 44]), DateAxis(START, N_DAYS), LAST_LOG)
 
 
-def make_builder(cube: SearchCube, cities: pl.DataFrame, province_idx: np.ndarray) -> SnapshotBuilder:
+def make_builder(
+    cube: SearchCube, cities: pl.DataFrame, province_idx: np.ndarray, candidates: bool = False
+) -> SnapshotBuilder:
     axis = cube.axis
     cal = IranCalendar(axis.start, axis.date(axis.size - 1)).features(axis.dates())
     builders = [
@@ -74,6 +85,19 @@ def make_builder(cube: SearchCube, cities: pl.DataFrame, province_idx: np.ndarra
         SeasonalFeatures(kappa=100.0),
         MarketFeatures(province_idx),
         CalendarFeatures(cal),
-        StaticCityFeatures(cities, province_idx, use_city_category=False),
+        StaticCityFeatures(cities, use_city_category=False),
     ]
+    if candidates:  # the optional groups from the research review (features.extra_groups)
+        jalali_ly = np.array([axis.index(d) for d in same_jalali_day_last_year(axis.dates())])
+        builders += [
+            LeadMixFeatures(),
+            ActivityFeatures(MAX_LEAD, horizon_cap=10),
+            PaceFeatures(province_idx),
+            LongLevelFeatures(),
+            CalendarExtraFeatures(cal),
+            LastYearAlignFeatures(jalali_ly),
+            GeoFeatures(cities),
+            CurveDriftFeatures(province_idx, window=28, kappa=50.0),
+            CityProfileFeatures(cal),
+        ]
     return SnapshotBuilder(cube, builders, max_horizon=10)

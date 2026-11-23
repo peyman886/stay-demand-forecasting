@@ -11,18 +11,28 @@ import numpy as np
 import polars as pl
 
 from .backtest import Backtester, BacktestResult, FoldPlanner, ModelFactory, SnapshotStore
-from .calendar import IranCalendar, JalaliMonth
+from .calendar import IranCalendar, JalaliMonth, same_jalali_day_last_year
 from .config import Settings
 from .cube import SearchCube
 from .data import CsvDataLoader, DataValidator, RawData, ValidationReport
 from .features import (
+    ActivityFeatures,
     AdditivePickupFeatures,
+    CalendarExtraFeatures,
     CalendarFeatures,
+    CityProfileFeatures,
     CompletionCurveFeatures,
+    CurveDriftFeatures,
+    FeatureBuilder,
+    GeoFeatures,
     LabelBuilder,
+    LastYearAlignFeatures,
+    LeadMixFeatures,
     LevelFeatures,
+    LongLevelFeatures,
     MarketFeatures,
     ObservedFeatures,
+    PaceFeatures,
     SeasonalFeatures,
     SnapshotBuilder,
     StaticCityFeatures,
@@ -37,9 +47,22 @@ from .models import (
     SeasonalNaive,
     YoYSeasonal,
 )
+from .quality import SpikeCleaner
 
 log = logging.getLogger(__name__)
 CATEGORICAL = ("province", "city_id")
+#: optional feature groups from the research review, switched on by name in ``features.extra_groups``
+EXTRA_GROUPS = (
+    "lead_mix",
+    "activity",
+    "pace",
+    "long_level",
+    "calendar_extra",
+    "last_year_align",
+    "geo",
+    "curve_drift",
+    "city_profile",
+)
 
 
 class ForecastPipeline:
@@ -76,8 +99,21 @@ class ForecastPipeline:
     @cached_property
     def cube(self) -> SearchCube:
         started = time.perf_counter()
+        searches = self.raw.searches
+        known = pl.col("city_code").is_in(self.cities["city_code"].to_list())
+        unknown = searches.filter(~known)
+        if unknown.height:  # cities not in cities.csv yet: the validator allows a few (data.UNKNOWN_CITY_MAX_SHARE)
+            log.warning(
+                "dropping %s searches of %d cities missing from cities.csv: %s",
+                f"{unknown['search_count'].sum():,}",
+                unknown["city_code"].n_unique(),
+                sorted(unknown["city_code"].unique().to_list())[:10],
+            )
+            searches = searches.filter(known)
+        if self.settings.data.clean_spikes:  # optional: bot-like city-days → a typical day (quality.SpikeCleaner)
+            searches = SpikeCleaner(self.raw.history).apply(searches)
         cube = SearchCube.from_searches(
-            self.raw.searches,
+            searches,
             city_codes=self.cities["city_code"].to_numpy(),
             first_checkin=self.raw.history["checkin"].min(),
             last_checkin=self.target_month.end,
@@ -97,6 +133,12 @@ class ForecastPipeline:
     def calendar_frame(self) -> pl.DataFrame:
         return self.calendar.features(self.cube.axis.dates())
 
+    @cached_property
+    def jalali_last_year_idx(self) -> np.ndarray:
+        """For every cube-axis day, the axis index of the same Jalali date one year earlier (may be < 0)."""
+        axis = self.cube.axis
+        return np.array([axis.index(d) for d in same_jalali_day_last_year(axis.dates())], dtype=np.int64)
+
     # ------------------------------------------------------------------ features
     @cached_property
     def snapshot_builder(self) -> SnapshotBuilder:
@@ -104,15 +146,38 @@ class ForecastPipeline:
         dow = self.calendar_frame["dow"].to_numpy()
         builders = [
             ObservedFeatures(),
-            CompletionCurveFeatures(self.province_idx, dow, f.curve_window_days, f.curve_shrinkage),
+            CompletionCurveFeatures(
+                self.province_idx, dow, f.curve_window_days, f.curve_shrinkage, f.curve_parent, f.curve_clusters
+            ),
             AdditivePickupFeatures(),
             LevelFeatures(),
             SeasonalFeatures(f.growth_shrinkage),
             MarketFeatures(self.province_idx),
             CalendarFeatures(self.calendar_frame),
-            StaticCityFeatures(self.cities, self.province_idx, f.use_city_category),
+            StaticCityFeatures(self.cities, f.use_city_category),
         ]
+        extra = self.extra_builders()
+        unknown = set(f.extra_groups) - set(extra)
+        if unknown:
+            raise ValueError(f"unknown feature groups in features.extra_groups: {sorted(unknown)}")
+        builders += [extra[g] for g in f.extra_groups]
         return SnapshotBuilder(self.cube, builders, self.settings.forecast.max_horizon, f.base_statistic)
+
+    def extra_builders(self) -> dict[str, FeatureBuilder]:
+        f, cutoff = self.settings.features, self.settings.forecast.cutoff
+        builders = {
+            "lead_mix": LeadMixFeatures(),
+            "activity": ActivityFeatures(self.cube.max_lead, self.cube.axis.size - 1 - self.cube.axis.index(cutoff)),
+            "pace": PaceFeatures(self.province_idx),
+            "long_level": LongLevelFeatures(),
+            "calendar_extra": CalendarExtraFeatures(self.calendar_frame),
+            "last_year_align": LastYearAlignFeatures(self.jalali_last_year_idx),
+            "geo": GeoFeatures(self.cities),
+            "curve_drift": CurveDriftFeatures(self.province_idx, f.curve_window_days, f.curve_shrinkage),
+            "city_profile": CityProfileFeatures(self.calendar_frame),
+        }
+        assert tuple(builders) == EXTRA_GROUPS
+        return builders
 
     @cached_property
     def folds(self):
@@ -145,22 +210,38 @@ class ForecastPipeline:
         return SnapshotStore(frame, self.settings.backtest.exclude_windows)
 
     # ------------------------------------------------------------------ models
-    def lightgbm(self, name: str = "lightgbm", **param_overrides) -> LightGBMForecaster:
+    def lightgbm(
+        self,
+        name: str = "lightgbm",
+        features: list[str] | None = None,
+        model_options: dict | None = None,
+        **param_overrides,
+    ) -> LightGBMForecaster:
+        """``model_options`` go to :class:`LightGBMForecaster` (target, weight_fn, log_target, and ``categorical``
+        to override which features are categorical, for the model study); the rest are LightGBM parameters."""
         cfg = self.settings.lightgbm
+        options = dict(model_options or {})
         return LightGBMForecaster(
-            features=self.snapshot_builder.model_features,
-            categorical=CATEGORICAL,
+            features=features or self.snapshot_builder.model_features,
+            categorical=options.pop("categorical", CATEGORICAL),
             params={**cfg.params, **param_overrides},
             num_boost_round=cfg.num_boost_round,
             seed=self.settings.seed,
             name=name,
+            **options,
         )
 
-    def main_model(self) -> Forecaster:
-        """One LightGBM per configured objective; several are averaged with equal weights."""
+    def main_model(self, features: list[str] | None = None, **model_options) -> Forecaster:
+        """One LightGBM per configured objective; several are averaged with equal weights.
+
+        ``features`` overrides the feature list (feature studies use one store with every candidate);
+        ``model_options`` (target, weight_fn, log_target) are passed to every member (model study).
+        """
         cfg = self.settings.lightgbm
         members = [
-            self.lightgbm(f"lightgbm_{obj}", objective=obj, **cfg.objective_params.get(obj, {}))
+            self.lightgbm(
+                f"lightgbm_{obj}", features, model_options, objective=obj, **cfg.objective_params.get(obj, {})
+            )
             for obj in cfg.objectives
         ]
         return members[0] if len(members) == 1 else MeanEnsemble(members, name="lightgbm")

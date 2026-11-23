@@ -28,6 +28,12 @@ class EdaTables:
     triangle: pl.DataFrame  # check-in × lead matrix (recent window, national)
     cities: pl.DataFrame  # per-city summary
     city_daily: pl.DataFrame  # final demand per city and check-in (last 500 days)
+    sparsity_cities: pl.DataFrame  # per city: mean, variance, zero share vs Poisson / negative-binomial P(0)
+    sparsity_months: pl.DataFrame  # per Jalali month: share of zero (city, night) cells, active cities
+    sparsity_remaining: pl.DataFrame  # per horizon: share of cells whose remaining pickup R is zero
+    sparsity_summary: pl.DataFrame  # one row of headline numbers
+    geo_cities: pl.DataFrame  # per city: location, county, mapping status, volume, early share, growth, distance
+    geo_provinces: pl.DataFrame  # per province: cities, counties, volume share, early share, growth
 
     def as_dict(self) -> dict[str, pl.DataFrame]:
         return dict(self.__dict__)
@@ -60,6 +66,8 @@ class EdaAnalyzer:
             triangle=self.triangle(),
             cities=self.city_summary(),
             city_daily=self.city_daily(),
+            **self.sparsity(),
+            **self.geography(),
         )
 
     def city_daily(self, days: int = 500) -> pl.DataFrame:
@@ -237,3 +245,173 @@ class EdaAnalyzer:
                 self._final[:, [self._cube.axis.index(d) for d in JalaliMonth(1404, 8).dates()]].sum(1)
             ),
         ).with_columns(volume_share=pl.col("volume_365") / pl.col("volume_365").sum())
+
+    # ------------------------------------------------------------------ sparsity and zero inflation
+    def sparsity(self, days: int = 365) -> dict[str, pl.DataFrame]:
+        """How many (city, night) cells are zero, and are there *more* zeros than the city's level implies?
+
+        For each city the last ``days`` completed nights give a mean ``m`` and variance ``v``. A Poisson count
+        with mean ``m`` is zero with probability ``exp(−m)``; a negative binomial with the same mean and variance
+        (``r = m² / (v − m)``) with ``(r / (r + m))^r``. ``p0_local`` lets the Poisson mean follow the season
+        (29-night centred mean of the same city). Observed zero share above these = zero inflation.
+        """
+        y = self._final[:, -days:]
+        m, v = y.mean(1), y.var(1, ddof=1)
+        zero = (y == 0).mean(1)
+        p0_pois = np.exp(-m)
+        kernel = np.ones(29) / 29.0
+        local = np.stack([np.convolve(row, kernel, mode="same") for row in y])  # edges shrink: fine for a P(0) check
+        p0_local = np.exp(-local).mean(1)
+        nights = (y > 0).sum(1)
+        one_night = nights == 1
+        one_night_day = (
+            str(self._dates[-days:][int(np.bincount(np.argmax(y[one_night] > 0, axis=1)).argmax())])
+            if one_night.any()
+            else ""
+        )
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = np.where(v > m, m**2 / (v - m), np.inf)
+            p0_nb = np.where(np.isfinite(r), (r / (r + m)) ** r, p0_pois)
+        volume = y.sum(1)
+        cities = self._cities.select("city_code", "name_fa", "province_fa").with_columns(
+            mean=pl.Series(m),
+            var=pl.Series(v),
+            dispersion=pl.Series(np.where(m > 0, v / np.where(m > 0, m, 1), np.nan)),
+            zero_share=pl.Series(zero),
+            p0_poisson=pl.Series(p0_pois),
+            p0_local=pl.Series(p0_local),
+            p0_nb=pl.Series(p0_nb),
+            nights_with_demand=pl.Series(nights),
+            volume_share=pl.Series(volume / volume.sum()),
+        )
+
+        # per month: zero cells and cities with any demand
+        dates = self._dates[-days * 2 :]
+        block = self._final[:, -len(dates) :]
+        frame = pl.DataFrame(
+            {
+                "month": [self._month_label(d) for d in dates],
+                "start": dates,
+                "zero_cells": (block == 0).sum(0),
+                "cells": np.full(len(dates), block.shape[0]),
+            }
+        )
+        months = (
+            frame.group_by("month", maintain_order=True)
+            .agg(pl.col("start").min(), pl.col("zero_cells").sum(), pl.col("cells").sum(), days=pl.len())
+            .with_columns(zero_share=pl.col("zero_cells") / pl.col("cells"))
+        )
+        active = [
+            int((block[:, np.array([lbl == mo for lbl in frame["month"].to_list()])].sum(1) > 0).sum())
+            for mo in months["month"].to_list()
+        ]
+        months = months.with_columns(active_cities=pl.Series(active)).filter(pl.col("days") >= 28)
+
+        # remaining pickup R(h) = y − O(h) for the same nights, as if the origin were h days earlier
+        last = self._cube.axis.index(self._cutoff)
+        t = np.arange(last - days + 1, last + 1)
+        rows = []
+        big = m >= 5.0
+        for h in range(1, 32):
+            rem = y - self._view.tail(t, h)
+            rows.append(
+                {
+                    "h": h,
+                    "zero_share": float((rem == 0).mean()),
+                    "zero_share_active": float((rem[big] == 0).mean()),
+                    "remaining_share": float(rem.sum() / y.sum()),
+                }
+            )
+        remaining = pl.DataFrame(rows)
+
+        lead = np.arange(self._cube.max_lead + 2)
+        counts = np.diff(-self._view.tail(t[:, None], lead[None, :]), axis=2)  # (C, T, L+1)
+        sparse = zero >= 0.5
+        summary = pl.DataFrame(
+            {
+                "days": [days],
+                "n_cities": [int(y.shape[0])],
+                "zero_cells": [float((y == 0).mean())],
+                "cube_nonzero": [float((counts > 0).mean())],
+                "cities_zero_half": [int(sparse.sum())],
+                "cities_zero_half_volume": [float(volume[sparse].sum() / volume.sum())],
+                "cities_never_zero": [int((zero == 0).sum())],
+                "cities_never_zero_volume": [float(volume[zero == 0].sum() / volume.sum())],
+                "median_dispersion": [float(np.nanmedian(np.where(m >= 1, v / np.maximum(m, 1e-9), np.nan)))],
+                "excess_zero_poisson": [float(np.mean(zero - p0_pois))],
+                "excess_zero_local": [float(np.mean(zero - p0_local))],
+                "one_night_cities": [int(one_night.sum())],
+                "one_night_day": [one_night_day],
+                "one_night_searches": [float(y[one_night].sum())],
+                "excess_zero_nb": [float(np.mean(zero - p0_nb))],
+                "zero_inflated_cities": [int(((zero - p0_nb) > 0.05).sum())],
+            }
+        )
+        return {
+            "sparsity_cities": cities,
+            "sparsity_months": months,
+            "sparsity_remaining": remaining,
+            "sparsity_summary": summary,
+        }
+
+    # ------------------------------------------------------------------ geography
+    def geography(self, days: int = 365, early_h: int = 14) -> dict[str, pl.DataFrame]:
+        """Per city and province: volume, how early demand arrives (share logged ≥ ``early_h`` days ahead),
+        growth (last 90 completed nights vs the same nights 364 days earlier) and distance to Tehran."""
+        from .geo import haversine_km
+
+        last = self._cube.axis.index(self._cutoff)
+        t = np.arange(last - days + 1, last + 1)
+        final = self._final[:, -days:]
+        early = self._view.tail(t, early_h)
+        recent = self._final[:, -90:].sum(1)
+        year_ago = self._view.tail(np.arange(last - 89, last + 1) - 364, 0).sum(1)
+        c = self._cities
+        dist = haversine_km(c["lat"].to_numpy(), c["long"].to_numpy(), 35.6892, 51.3890)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            early_share = np.where(final.sum(1) > 0, early.sum(1) / final.sum(1), np.nan)
+            growth = np.where(year_ago >= 200, recent / year_ago - 1.0, np.nan)
+        cols = [
+            "city_code",
+            "name_fa",
+            "name_en",
+            "province_fa",
+            "province_en",
+            "county",
+            "lat",
+            "long",
+            "geo_status",
+            "province_point",
+            "province_point_fa",
+            "border_km",
+        ]
+        cities = (
+            c.select(cols)
+            .with_columns(
+                volume=pl.Series(final.sum(1)),
+                early_share=pl.Series(early_share),
+                growth=pl.Series(growth),
+                dist_tehran=pl.Series(dist),
+            )
+            .with_columns(volume_share=pl.col("volume") / pl.col("volume").sum())
+        )
+        provinces = (
+            cities.with_columns(early=pl.Series(early.sum(1)), recent=pl.Series(recent), year_ago=pl.Series(year_ago))
+            .group_by("province_en", "province_fa")
+            .agg(
+                cities=pl.len(),
+                counties=pl.col("county").n_unique(),
+                volume=pl.col("volume").sum(),
+                early=pl.col("early").sum(),
+                recent=pl.col("recent").sum(),
+                year_ago=pl.col("year_ago").sum(),
+            )
+            .with_columns(
+                volume_share=pl.col("volume") / pl.col("volume").sum(),
+                early_share=pl.col("early") / pl.col("volume"),
+                growth=pl.col("recent") / pl.col("year_ago") - 1.0,
+            )
+            .drop("early", "recent", "year_ago")
+            .sort("volume", descending=True)
+        )
+        return {"geo_cities": cities, "geo_provinces": provinces}

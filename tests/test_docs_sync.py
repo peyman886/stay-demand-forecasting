@@ -9,30 +9,51 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import numpy as np
 import polars as pl
 import pytest
 
+from stay_demand_forecasting.config import Settings
 from stay_demand_forecasting.features import (
+    ActivityFeatures,
     AdditivePickupFeatures,
+    CalendarExtraFeatures,
     CalendarFeatures,
+    CityProfileFeatures,
     CompletionCurveFeatures,
+    CurveDriftFeatures,
+    GeoFeatures,
+    LastYearAlignFeatures,
+    LeadMixFeatures,
     LevelFeatures,
+    LongLevelFeatures,
     MarketFeatures,
     ObservedFeatures,
+    PaceFeatures,
     SeasonalFeatures,
     StaticCityFeatures,
 )
+from stay_demand_forecasting.pipeline import EXTRA_GROUPS
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs" / "guide"
 SRC = ROOT / "src" / "stay_demand_forecasting"
 WEB = ROOT / "web" / "src"
+GROUP_CLASS = {
+    "lead_mix": LeadMixFeatures,
+    "activity": ActivityFeatures,
+    "pace": PaceFeatures,
+    "long_level": LongLevelFeatures,
+    "calendar_extra": CalendarExtraFeatures,
+    "last_year_align": LastYearAlignFeatures,
+    "geo": GeoFeatures,
+    "curve_drift": CurveDriftFeatures,
+    "city_profile": CityProfileFeatures,
+}
 
 
 def model_features() -> list[str]:
     cities = pl.DataFrame({"city_code": [1], "province_code": [1], "lat": [0.0], "long": [0.0]})
-    static = StaticCityFeatures(cities, np.array([0]), use_city_category=True)
+    static = StaticCityFeatures(cities, use_city_category=True)
     builders = (
         ObservedFeatures,
         CompletionCurveFeatures,
@@ -42,7 +63,12 @@ def model_features() -> list[str]:
         MarketFeatures,
         CalendarFeatures,
     )
-    return [f for b in builders for f in b.model_features] + list(static.model_features)
+    extra = [f for g in Settings.load().features.extra_groups for f in GROUP_CLASS[g].model_features]
+    return [f for b in builders for f in b.model_features] + list(static.model_features) + extra
+
+
+def test_candidate_groups_are_all_known() -> None:
+    assert set(GROUP_CLASS) == set(EXTRA_GROUPS)
 
 
 def chapters() -> dict[str, str]:

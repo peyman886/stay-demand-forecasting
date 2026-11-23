@@ -52,6 +52,20 @@ def to_jalali(d: date) -> tuple[int, int, int]:
     return j.year, j.month, j.day
 
 
+def same_jalali_day_last_year(dates: list[date]) -> list[date]:
+    """The same Jalali month and day one year earlier (30 Esfand → 29 Esfand in non-leap years)."""
+    out = []
+    for d in dates:
+        j = jdatetime.date.fromgregorian(date=d)
+        for day in range(j.day, 0, -1):
+            try:
+                out.append(jdatetime.date(j.year - 1, j.month, day).togregorian())
+                break
+            except ValueError:
+                continue
+    return out
+
+
 def iran_weekday(d: date) -> int:
     """Iranian week index: Saturday=0 … Friday=6."""
     return (d.weekday() + 2) % 7
@@ -135,6 +149,32 @@ class IranCalendar:
         """Sorted ordinal days of official (non-Friday-only) holidays in the padded span."""
         return np.array(sorted(d.toordinal() for d in self._holidays), dtype=np.int64)
 
+    def _dates_named(self, name: str) -> list[date]:
+        """Days whose official holiday list contains ``name`` (English names, matched part by part)."""
+        english = holidays.country_holidays("IR", years=list(self._holidays.years), language="en_US")
+        return sorted(d for d, n in english.items() if name in (p.strip() for p in n.split(";")))
+
+    @cached_property
+    def _religious_periods(self) -> dict[str, set[date]]:
+        """Known-in-advance periods that change leisure travel: Ramadan (the 30 days before Eid al-Fitr)
+        and mourning days (1–8 Muharram before Tasua, and the ten days before Fatima's martyrdom)."""
+
+        def before(days: list[date], n: int) -> set[date]:
+            return {d - timedelta(days=k) for d in days for k in range(1, n + 1)}
+
+        return {
+            "ramadan": before(self._dates_named("Eid al-Fitr"), 30),
+            "mourning": before(self._dates_named("Tasua"), 8) | before(self._dates_named("Martyrdom of Fatima"), 10),
+        }
+
+    def _off_block_len(self, d: date) -> int:
+        """Length of the run of consecutive off days containing ``d`` (0 on a working day)."""
+        if not self.is_off(d):
+            return 0
+        back = next(k for k in range(1, 20) if not self.is_off(d - timedelta(days=k)))
+        ahead = next(k for k in range(1, 20) if not self.is_off(d + timedelta(days=k)))
+        return back + ahead - 1
+
     def features(self, dates: list[date]) -> pl.DataFrame:
         """One row per date with calendar features (all known in advance)."""
         rows = [self._row(d) for d in dates]
@@ -162,4 +202,9 @@ class IranCalendar:
             "days_since_holiday": int(min(ordinal - prv[-1], 45)) if prv.size else 45,
             "is_yalda": int(jm == 9 and jd == 30),
             "is_nowruz": int(jm == 1 and jd <= 13),
+            # Recruit-Kaggle trick: an off day behaves like Friday and the day before it like Thursday
+            "dow_eff": 6 if off[2] else 5 if off[3] else iran_weekday(d),
+            "off_block_len": self._off_block_len(d),
+            "is_ramadan": int(d in self._religious_periods["ramadan"]),
+            "is_mourning": int(d in self._religious_periods["mourning"]),
         }

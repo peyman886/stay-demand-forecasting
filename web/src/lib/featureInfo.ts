@@ -2,7 +2,15 @@
  * Every model feature, in plain Persian: its group, what it measures and where its name comes from.
  * tests/test_docs_sync.py fails if a feature of features.py is missing here or in docs/guide/04-features.md.
  */
-export type FeatureGroup = "observed" | "curve" | "additive" | "level" | "season" | "market" | "calendar" | "static";
+export type FeatureGroup =
+  | "observed"
+  | "curve"
+  | "additive"
+  | "level"
+  | "season"
+  | "market"
+  | "calendar"
+  | "static";
 
 export const GROUP_FA: Record<FeatureGroup, string> = {
   observed: "آنچه ثبت شده",

@@ -167,3 +167,89 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   boosting, random split vs rolling origin, run steps, top-cities table.
 * Province growth and logged shares in the docs and on the map page now match the corrected forecast; the map page
   computes them from the data instead of hard-coding them.
+
+## Stage 10 — Research review: evaluation, sparsity and 28 more features (done, 2026-11-23)
+
+* **Tag `v1.0`** marks the solution before this stage (pushed).
+* **Evaluation.** Hold-out error by province, five city-size tiers and check-in day type (official holiday, the day
+  before one, Thursday, Friday, workday; over all 12 folds since the hold-out has one holiday), each city's share of the
+  absolute error with the cumulative curve, and TreeSHAP (`explain.py`, LightGBM `pred_contrib`) of the hold-out fold
+  models on their own test rows, base-weighted, overall and per horizon bucket, plus dependence samples. Findings:
+  Mazandaran + Gilan carry 62 % of the error; four western-Mazandaran coast cities are each ~10 % under-forecast;
+  holidays are not a weak spot (13.7 % vs 29.8 % for multiplicative pickup); `pickup_rem_rel` has 57 % of gain but
+  25 % of SHAP, falling from 31 % (h 1–7) to 21 % (h 22–31) while level, season and calendar rise.
+* **EDA: sparsity and zero inflation.** 29.7 % of (city, night) cells and 76 % of cube cells are zero, almost all in
+  cities holding < 1 % of volume; zero shares exceed Poisson (even with a seasonal mean) but match a negative binomial
+  with the observed mean and variance → over-dispersion, not zero inflation; no hurdle model needed. Side finding:
+  61 cities have demand on a single night (2025-01-11, ~2 searches each), a sweep.
+* **Feature study (E8).** 28 features in 8 optional groups (`features.extra_groups`), all through `AsOfView`, covered
+  by the future-noise leakage test and by the worked-example check when switched on. `scripts/feature_study.py`:
+  screening on 5 tuning folds, a seed-noise floor, confirmation on 9 tuning folds, then one hold-out run. Together the
+  groups cut tuning WAPE 18.2 % → 17.1 % but hold-out went 9.8 % → 10.2 %; the final model stays at 44 features
+  (D-014). `results.csv` is unchanged from v1.0; the v1.1 run is kept in `artifacts/runs/v1.1/`.
+* Site: new EDA section (three charts), results chapter sections for province, size, day type, city errors and SHAP
+  (eight charts), the features chapter documents the eight groups and the study; report and interview Q&A updated.
+
+## Stage 11 — Modeling alternatives (done, 2026-11-23)
+
+* `scripts/model_study.py` (E9): 23 trained variants on the 5 screening folds against the production seed-noise band,
+  candidates confirmed on 9 tuning folds, hold-out as veto (`--folds holdout`, calibrated with the variant's own
+  tuning k). New code, all optional: `LightGBMForecaster(target=total|next_day, weight_fn, log_target)`,
+  `HorizonBucketForecaster`, `recursive.py` (`RollingCube`, `RecursiveForecaster`, next-day labels via
+  `SearchCube.logged_at`), `CompletionCurveFeatures(parent="cluster")`, `HorizonScaleCalibrator`.
+* Results: target y and curve clusters within noise; origin strides 1–7 within noise (3 kept); weights, a 180-day
+  window, 31 leaves and no sampling worse; objectives and other hyperparameters within noise; per-horizon calibration
+  worse than one k (leave-one-fold-out); recursive much better in three months but collapses on Dey 1403 (46 %) by
+  error accumulation; one model per horizon bucket passed screening and 9-fold confirmation (17.3 % vs 17.9 %) but was
+  vetoed by the hold-out (10.1 % vs 9.8 %). No change to the production model (D-015).
+* Site: models chapter section with three new charts (variants vs the seed band, recursive day-by-day ratio, stride
+  curve); report and interview Q&A updated.
+
+## Stage 12 — Data-quality audit, polygon geography, maps (done, 2026-11-23)
+
+* **Audit (`quality.py`, `DataQualityAuditor`):** eleven checks beyond the schema validator, each with a value and a
+  detail table: no missing log day; searches stop at lead 59 (geometric decay ×0.928 per day; ≈ 3.3 M searches,
+  1.1 %, lie beyond the cut-off, the same definition in history and evaluation); 2 single rows above 5× the 99.99th
+  percentile; 33 bot-like single-city spike days vs 114 event spikes (June 2025); 5 platform-wide drops on complete
+  log days (two Yalda nights, the eve of one, the start of the war, 2025-09-06 outage-like); 11 cities active only
+  from mid-2024 (mostly around Tehran); 82 cities without an Azar search by the cutoff; coordinates inside Iran's
+  bounding box, none duplicated. Cleaning the spikes was measured and rejected (E10).
+* **Geography (`geo.py`):** point-in-polygon with NumPy ray casting against geoBoundaries ADM1/ADM2 (ODbL); names from
+  the nearest GeoNames town in the same county (≤ 15 km) or the county; flags for cities outside their code's
+  province. 316 of 321 agree; 1307 and 6418 lie 1.6 and 2.8 km across a border; 5270 (Gilan code, near Amol), 8503
+  (Isfahan code, Azarshahr in East Azerbaijan) and 1572 (Razavi code, Tehran's default coordinates 35.6892, 51.389)
+  are wrong in the data. The polygon in the county file east of Tehran labelled "Paveh" is Pardis (fixed by id).
+* **EDA (`analysis.geography`):** a demand map of Iran (circle per city, colour = early share / growth / hold-out
+  error), one map per province with county outlines (Tehran and Alborz together), early share vs distance to Tehran
+  (Spearman 0.73 over the 39 cities with > 500 k searches a year), a province table (Caspian provinces 54 % of
+  searches, Hormozgan 45 % early vs Alborz 16 %, growth +7 to +9 % in the north, −12 to −16 % in Isfahan and Alborz).
+* Site: data chapter (audit table, lead-tail, spikes, mapping map, flagged-city table), EDA chapter section 9 (three
+  maps and the scatter); maps are ECharts `geo` with the boundary layers exported to `eda.json` (simplified,
+  ≈ 990 KB in all). Tests: `tests/test_geo_and_quality.py` (toy polygons, real boundaries for four known places,
+  spike classification, spike cleaning, lead-tail fit).
+
+## Stage 13 — City identity and new cities (done, 2026-11-23)
+
+* Reviewed `StaticCityFeatures` for robustness. Fixed: `city_id` and `province` are now the data's codes (were row
+  positions, which shift when a city is added) and `LightGBMForecaster` keeps its own category vocabulary (codes →
+  0 … n−1, unknown → missing, so no LightGBM "sparse values" warning); predictions are bit-identical to v1.0. A city
+  searched but missing from `cities.csv` no longer stops the run: up to 1 % of searches such cities are dropped with a
+  warning (`data.UNKNOWN_CITY_MAX_SHARE`), more still fails validation.
+* E11: five encodings on the screening folds (no id, id as a number, stronger categorical regularisation, a hand-made
+  9-number city profile embedding instead of / next to the id) and a leave-cities-out test of cities the model never
+  trained on (`scripts/cold_start_study.py`). The categorical id stays; no embedding (D-017). New optional feature
+  group `city_profile` (off), covered by the leakage test and the worked-example check.
+* Tests: `tests/test_new_city.py` (validator tolerance, the pipeline dropping unknown cities, unseen id = missing id,
+  a city without history). Site: features chapter section with two charts (encodings vs the seed band, known vs
+  stranger city); report, interview Q&A, README updated. `results.csv` unchanged.
+
+## Stage 14 — Business-oriented evaluation (done, 2026-11-23)
+
+* Reviewed the fourth research report (business metrics) against the project: four of its seven candidates are exact
+  functions of WAPE and bias; its ranking metrics and Peak Hit@3 were measured and do not separate models; its
+  high-demand threshold (anchored before the origin) was replaced by one relative to the month itself; its
+  weekday-profile benchmark already exists as seasonal naive. Adopted its level/shape split.
+* `evaluation.py` (`BusinessEvaluator`, `level_shape`, `high_demand`, `growth`) and the step `sdf evaluate`;
+  `scripts/metric_candidates.py` reproduces the checks behind the dropped candidates; `tests/test_evaluation.py`.
+* Site: validation chapter (metric table, which business metrics and why), results chapter section "از دید تیم
+  قیمت‌گذاری" with two charts and the growth table; report section; interview Q&A; run-steps diagram. Numbers in E12.

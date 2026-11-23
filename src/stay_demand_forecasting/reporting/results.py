@@ -65,6 +65,15 @@ class ResultBundle:
     def importance(self) -> pl.DataFrame:
         return pl.read_parquet(self.paths.backtest / "importance.parquet")
 
+    @cached_property
+    def business(self) -> dict[str, pl.DataFrame]:
+        """The business view of the hold-out folds (`sdf evaluate`, evaluation.py); empty frames if not run."""
+        out = {}
+        for name in ("business_summary", "business_high_demand", "business_growth"):
+            path = self.paths.backtest / f"{name}.parquet"
+            out[name.removeprefix("business_")] = pl.read_parquet(path) if path.exists() else pl.DataFrame()
+        return out
+
     def eda(self, name: str) -> pl.DataFrame:
         return self._eda(name)
 
@@ -117,6 +126,98 @@ class ResultBundle:
     def weekday_table(self) -> pl.DataFrame:
         frame = self.holdout.with_columns(dow=(pl.col("checkin").dt.weekday() + 1) % 7)  # Sat=0
         return summarize(frame, ["model", "dow"], within=["model"])
+
+    @cached_property
+    def province_table(self) -> pl.DataFrame:
+        """Hold-out error per province, final model and the best baseline."""
+        frame = self.holdout.filter(pl.col("model").is_in([FINAL, "multiplicative_pickup"])).join(
+            self.cities.select("city_code", "province_code", "province_fa", "province_en"), on="city_code"
+        )
+        return summarize(frame, ["model", "province_code", "province_fa", "province_en"], within=["model"]).sort(
+            "model", "actual", descending=[False, True]
+        )
+
+    @cached_property
+    def size_table(self) -> pl.DataFrame:
+        """Hold-out error by finer city-size tiers (rank by last-365-day volume)."""
+        edges = ((10, "۱ تا ۱۰"), (25, "۱۱ تا ۲۵"), (50, "۲۶ تا ۵۰"), (100, "۵۱ تا ۱۰۰"), (10_000, "۱۰۱ به بعد"))
+        rank = pl.int_range(pl.len())
+        order = pl.lit(len(edges) - 1)
+        for i, (edge, _) in reversed(list(enumerate(edges))):
+            order = pl.when(rank < edge).then(pl.lit(i)).otherwise(order)
+        tiers = (
+            self.cities.sort("volume", descending=True)
+            .with_columns(size_order=order)
+            .with_columns(size=pl.col("size_order").replace_strict(dict(enumerate(e[1] for e in edges))))
+            .select("city_code", "size_order", "size")
+        )
+        frame = self.holdout.filter(pl.col("model").is_in([FINAL, "multiplicative_pickup"])).join(tiers, on="city_code")
+        out = summarize(frame, ["model", "size_order", "size"], within=["model"])
+        n = tiers.group_by("size_order").agg(n_cities=pl.len())
+        return out.join(n, on="size_order").sort("model", "size_order")
+
+    @cached_property
+    def day_types(self) -> pl.DataFrame:
+        """Day type of every completed check-in date (official calendar, as in the features)."""
+        cal = self.eda("daily").select("checkin", "dow", "is_holiday", "is_off").sort("checkin")
+        nxt_off = pl.col("is_off").shift(-1).fill_null(0)
+        nxt_hol = pl.col("is_holiday").shift(-1).fill_null(0)
+        kind = (
+            pl.when(pl.col("is_holiday") == 1)
+            .then(pl.lit("holiday"))
+            .when(pl.col("dow") == 6)
+            .then(pl.lit("friday"))
+            .when((nxt_hol == 1) & (pl.col("is_off") == 0))
+            .then(pl.lit("holiday_eve"))
+            .when((nxt_off == 1) & (pl.col("is_off") == 0))
+            .then(pl.lit("thursday"))
+            .otherwise(pl.lit("workday"))
+        )
+        return cal.with_columns(day_type=kind).select("checkin", "day_type")
+
+    @cached_property
+    def daytype_table(self) -> pl.DataFrame:
+        """Error by check-in day type over *all* folds (official holidays are rare inside the 3 hold-out months)."""
+        frame = self.predictions.filter(pl.col("model").is_in([FINAL, "multiplicative_pickup"])).join(
+            self.day_types, on="checkin"
+        )
+        out = summarize(frame, ["model", "day_type"], within=["model"])
+        days = frame.filter(pl.col("model") == FINAL).group_by("day_type").agg(n_days=pl.col("checkin").n_unique())
+        hold = summarize(frame.filter(pl.col("holdout")), ["model", "day_type"], within=["model"]).select(
+            "model", "day_type", wape_holdout="wape", bias_holdout="bias"
+        )
+        order = {"holiday": 0, "holiday_eve": 1, "thursday": 2, "friday": 3, "workday": 4}
+        return (
+            out.join(days, on="day_type")
+            .join(hold, on=["model", "day_type"], how="left")
+            .with_columns(order=pl.col("day_type").replace_strict(order))
+            .sort("model", "order")
+        )
+
+    @cached_property
+    def city_errors(self) -> pl.DataFrame:
+        """Every city's share of the hold-out absolute error, largest first, with the running total."""
+        frame = self.holdout.filter(pl.col("model") == FINAL)
+        tab = summarize(frame, ["city_code"]).sort("abs_err", descending=True)
+        tab = tab.with_columns(
+            rank=pl.int_range(1, pl.len() + 1),
+            cum_error_share=pl.col("error_share").cum_sum(),
+            cum_volume_share=pl.col("volume_share").cum_sum(),
+        )
+        names = self.cities.select("city_code", "name_fa", "name_en", "province_fa", "volume")
+        vol_rank = names.sort("volume", descending=True).with_columns(volume_rank=pl.int_range(1, pl.len() + 1))
+        return tab.join(
+            vol_rank.select("city_code", "name_fa", "name_en", "province_fa", "volume_rank"), on="city_code"
+        ).sort("rank")
+
+    @cached_property
+    def shap_importance(self) -> pl.DataFrame:
+        """Mean base-weighted share of |SHAP| per feature, overall (``all``) and per horizon bucket."""
+        return pl.read_parquet(self.paths.backtest / "shap_importance.parquet")
+
+    @cached_property
+    def shap_sample(self) -> pl.DataFrame:
+        return pl.read_parquet(self.paths.backtest / "shap_sample.parquet")
 
     @cached_property
     def importance_summary(self) -> pl.DataFrame:

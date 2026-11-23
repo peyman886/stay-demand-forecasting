@@ -25,7 +25,7 @@
 ```bash
 uv sync                      # build the environment exactly as in uv.lock
 uv run sdf validate          # check the data assumptions only
-uv run sdf all               # eda → backtest → forecast → export → report
+uv run sdf all               # eda → backtest → evaluate → forecast → export → report
 uv run pytest                # tests, including the leakage test
 ```
 
@@ -44,6 +44,7 @@ uv run sdf --data-dir D:/somewhere/datasets all
 | چک داده | فرض‌های داده را چک می‌کند و نتیجه را در `artifacts/validation.md` می‌نویسد؛ اگر یکی غلط باشد همه‌چیز متوقف می‌شود | چند ثانیه |
 | `eda` | جدول‌های یافته‌های داده را می‌سازد | چند ثانیه |
 | `backtest` | برای هر ۱۲ ماه آزمون مدل را از صفر آموزش می‌دهد، پیش‌بینی می‌کند و ضریب کالیبراسیون و جدول بازه را می‌سازد | حدود ۲۵ دقیقه |
+| `evaluate` | از پیش‌بینی‌های backtest نگاه کسب‌وکاری را می‌سازد: خطای سطح و شکل، شب‌های پرتقاضا، رشد پیش‌بینی‌شده در برابر واقعی (فصل نتایج) | چند ثانیه |
 | `forecast` | مدل نهایی را روی همه‌ی گذشته آموزش می‌دهد و آذر ۱۴۰۴ را پیش‌بینی می‌کند | حدود ۳ دقیقه |
 | `export` | JSONهای این سایت را می‌نویسد و مثال فصل ویژگی‌ها را با کد مقایسه می‌کند | چند ثانیه |
 | `report` | گزارش HTML و PDF را می‌سازد | چند ثانیه |

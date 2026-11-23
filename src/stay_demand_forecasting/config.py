@@ -43,6 +43,9 @@ class FeatureConfig:
     growth_shrinkage: float
     use_city_category: bool
     base_statistic: str
+    extra_groups: tuple[str, ...] = ()  # optional feature groups (pipeline.EXTRA_GROUPS) switched on by name
+    curve_parent: str = "province"  # shrinkage parent of city curves: province | cluster (curve-shape k-means)
+    curve_clusters: int = 6
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,11 @@ class LightGBMConfig:
 
 
 @dataclass(frozen=True)
+class DataConfig:
+    clean_spikes: bool = False  # replace bot-like city-days by a typical day before building the cube (quality.py)
+
+
+@dataclass(frozen=True)
 class Settings:
     seed: int
     paths: PathsConfig
@@ -75,6 +83,7 @@ class Settings:
     backtest: BacktestConfig
     lightgbm: LightGBMConfig
     quantiles: tuple[float, ...]
+    data: DataConfig = field(default_factory=DataConfig)
 
     @classmethod
     def load(cls, path: Path | str = DEFAULT_CONFIG, root: Path = PROJECT_ROOT) -> Settings:
@@ -101,6 +110,9 @@ class Settings:
                 growth_shrinkage=float(ft["growth_shrinkage"]),
                 use_city_category=bool(ft["use_city_category"]),
                 base_statistic=str(ft.get("base_statistic", "mean")),
+                extra_groups=tuple(ft.get("extra_groups") or ()),
+                curve_parent=str(ft.get("curve_parent", "province")),
+                curve_clusters=int(ft.get("curve_clusters", 6)),
             ),
             backtest=BacktestConfig(
                 first_fold=tuple(bt["first_fold"]),
@@ -119,6 +131,7 @@ class Settings:
                 objective_params={k: dict(v) for k, v in (lg.get("objective_params") or {}).items()},
             ),
             quantiles=tuple(raw["intervals"]["quantiles"]),
+            data=DataConfig(clean_spikes=bool((raw.get("data") or {}).get("clean_spikes", False))),
         )
 
     def with_raw_dir(self, raw_dir: Path | None) -> Settings:

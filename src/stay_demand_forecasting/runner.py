@@ -23,9 +23,11 @@ from .config import PROJECT_ROOT, Settings
 from .geo import CityNamer
 from .metrics import horizon_bucket, summarize
 from .pipeline import ForecastPipeline
+from .quality import DataQualityAuditor
 
 log = logging.getLogger(__name__)
-STEPS = ("eda", "backtest", "forecast", "export", "report")
+GEO_DIR = PROJECT_ROOT / "assets" / "geo"
+STEPS = ("eda", "backtest", "evaluate", "forecast", "export", "report")
 FINAL_MODEL = "lightgbm_calibrated"
 
 
@@ -93,7 +95,7 @@ class Runner:
         last = p.cube.axis.index(p.settings.forecast.cutoff)
         volume = p.cube.as_of(p.settings.forecast.cutoff).demand(range(last - 364, last + 1)).sum(1)
         vol = pl.DataFrame({"city_code": p.cities["city_code"], "volume": volume})
-        enriched = CityNamer(PROJECT_ROOT / "configs" / "place_names_fa.yaml").enrich(p.cities, vol)
+        enriched = CityNamer(PROJECT_ROOT / "configs" / "place_names_fa.yaml", GEO_DIR).enrich(p.cities, vol)
         # keep cube order (sorted by city_code) for every downstream array
         enriched = p.cities.select("city_code").join(enriched, on="city_code", how="left")
         enriched.write_parquet(self.paths.cities)
@@ -105,6 +107,10 @@ class Runner:
         tables = EdaAnalyzer(p.cube, self.cities, p.calendar_frame, p.settings.forecast.cutoff, p.target_month).run()
         for name, frame in tables.as_dict().items():
             frame.write_parquet(self.paths.eda / f"{name}.parquet")
+        audit = DataQualityAuditor(p.raw.history, p.raw.evaluation, p.raw.cities, p.settings.forecast.max_lead).run()
+        for name, frame in audit.as_dict().items():
+            frame.write_parquet(self.paths.eda / f"{name}.parquet")
+        log.info("quality audit: %s", [(r["check"], r["value"]) for r in audit.rows if r["status"] != "ok"])
 
     def backtest(self) -> None:
         result = self.pipeline.backtest()
@@ -136,6 +142,7 @@ class Runner:
             if name == "lightgbm"
         ]
         pl.concat(importance).write_parquet(self.paths.backtest / "importance.parquet")
+        self.explain(result)
 
         self.calibrate_intervals(preds)
 
@@ -144,6 +151,30 @@ class Runner:
             json.dumps(summary.to_dicts(), indent=2, default=str), encoding="utf-8"
         )
         log.info("backtest summary:\n%s", summary.select("model", "holdout", "wape", "bias"))
+
+    def evaluate(self) -> None:
+        """Business view of the hold-out folds (evaluation.py, E12): level vs shape error, high-demand nights,
+        skill, under/over and growth. Reads the backtest predictions, so it re-runs in seconds without training."""
+        from .evaluation import TOP_CITIES, BusinessEvaluator
+
+        preds = pl.read_parquet(self.paths.backtest / "predictions.parquet")
+        top = self.cities.sort("volume", descending=True).head(TOP_CITIES)["city_code"].to_list()
+        p = self.pipeline
+        result = BusinessEvaluator(preds, p.cube, p.folds).run(top)
+        for name, frame in result.as_dict().items():
+            frame.write_parquet(self.paths.backtest / f"{name}.parquet")
+        log.info("business view (hold-out):\n%s", result.summary)
+
+    def explain(self, result) -> None:
+        """TreeSHAP of the hold-out fold models on their own (out-of-sample) test rows, per horizon bucket."""
+        from .explain import ShapExplainer
+
+        holdout = [f for f in self.pipeline.folds if f.holdout]
+        importance, sample = ShapExplainer(seed=self.settings.seed).explain(self.pipeline.store, holdout, result.fitted)
+        importance.write_parquet(self.paths.backtest / "shap_importance.parquet")
+        sample.write_parquet(self.paths.backtest / "shap_sample.parquet")
+        top = importance.filter(pl.col("h_bucket") == "all").head(5)
+        log.info("SHAP top features (hold-out): %s", [(r["feature"], round(r["share"], 3)) for r in top.to_dicts()])
 
     def calibrate_intervals(self, preds: pl.DataFrame) -> ConformalIntervals:
         """Conformal P10–P90 band from the final model's out-of-sample backtest residuals."""

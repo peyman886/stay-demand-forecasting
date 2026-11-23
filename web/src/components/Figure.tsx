@@ -26,6 +26,30 @@ import {
   WeekdayAdjust,
   WorkedExample,
 } from "@/components/charts/features";
+import {
+  DayTypeChart,
+  ErrorCitiesTable,
+  ErrorParetoChart,
+  ProvinceErrorChart,
+  RemainingZeroChart,
+  ShapDependenceChart,
+  ShapGlobalChart,
+  ShapHorizonChart,
+  SizeErrorChart,
+  SparsityMonthsChart,
+  ZeroShareChart,
+} from "@/components/charts/evaluation";
+import { CITY_CHART, ColdStartChart, ModelStudyChart, RecursiveStepsChart, StrideChart } from "@/components/charts/study";
+import { HighDemandChart, LevelShapeChart } from "@/components/charts/business";
+import {
+  DemandMap,
+  DistanceScatter,
+  LeadTailChart,
+  MappingQualityMap,
+  ProvinceMap,
+  QualityTable,
+  SpikesChart,
+} from "@/components/charts/geo";
 import { CubeDiagram, DailyHistory, ModelFlow, RunSteps, SplitCompare, TreeSketch } from "@/components/charts/explainers";
 import { AzarNights, ObservedSplit, PaceByDay, ProvinceBars, TopCities, TriangulationChart } from "@/components/charts/forecast";
 import {
@@ -99,6 +123,31 @@ export const FIGURE_IDS = [
   "tree-sketch",
   "split-compare",
   "run-steps",
+  "error-province",
+  "error-size",
+  "error-daytype",
+  "error-pareto",
+  "error-cities",
+  "shap-global",
+  "shap-horizon",
+  "shap-dependence",
+  "sparsity-zero",
+  "sparsity-remaining",
+  "sparsity-months",
+  "model-study",
+  "recursive-steps",
+  "stride",
+  "city-encodings",
+  "cold-start",
+  "level-shape",
+  "high-demand",
+  "quality-table",
+  "quality-spikes",
+  "quality-lead-tail",
+  "geo-mapping",
+  "geo-demand",
+  "geo-province",
+  "geo-distance",
 ] as const;
 export type FigureId = (typeof FIGURE_IDS)[number];
 
@@ -202,6 +251,56 @@ export function FigureView({ id, data }: { id: FigureId; data: any }) {
       return <SplitCompare />;
     case "run-steps":
       return <RunSteps />;
+    case "error-province":
+      return <ProvinceErrorChart province={data} />;
+    case "level-shape":
+      return <LevelShapeChart business={data} />;
+    case "high-demand":
+      return <HighDemandChart business={data} />;
+    case "error-size":
+      return <SizeErrorChart size={data} />;
+    case "error-daytype":
+      return <DayTypeChart daytype={data} />;
+    case "error-pareto":
+      return <ErrorParetoChart errors={data} />;
+    case "error-cities":
+      return <ErrorCitiesTable errors={data} />;
+    case "shap-global":
+      return <ShapGlobalChart shap={data} />;
+    case "shap-horizon":
+      return <ShapHorizonChart shap={data} />;
+    case "shap-dependence":
+      return <ShapDependenceChart shap={data} />;
+    case "sparsity-zero":
+      return <ZeroShareChart sparsity={data} />;
+    case "sparsity-remaining":
+      return <RemainingZeroChart sparsity={data} />;
+    case "sparsity-months":
+      return <SparsityMonthsChart sparsity={data} />;
+    case "model-study":
+      return <ModelStudyChart study={data} />;
+    case "recursive-steps":
+      return <RecursiveStepsChart steps={data} />;
+    case "stride":
+      return <StrideChart study={data} />;
+    case "city-encodings":
+      return <ModelStudyChart study={data} only={CITY_CHART} />;
+    case "cold-start":
+      return <ColdStartChart study={data} />;
+    case "quality-table":
+      return <QualityTable quality={data} />;
+    case "quality-spikes":
+      return <SpikesChart quality={data} />;
+    case "quality-lead-tail":
+      return <LeadTailChart quality={data} />;
+    case "geo-mapping":
+      return <MappingQualityMap geo={data} />;
+    case "geo-demand":
+      return <DemandMap geo={data} />;
+    case "geo-province":
+      return <ProvinceMap geo={data} />;
+    case "geo-distance":
+      return <DistanceScatter geo={data} />;
     case "pipeline":
     case "snapshot":
       // keep diagram text legible on phones: fixed minimum width, scroll sideways

@@ -31,7 +31,7 @@ What to update, by kind of change:
 Then regenerate and check, in this order:
 
 ```powershell
-uv run sdf all            # or only the steps that changed: sdf forecast / sdf export / sdf report
+uv run sdf all            # or only the steps that changed: sdf evaluate / sdf forecast / sdf export / sdf report
 uv run pytest             # includes tests/test_docs_sync.py
 uv run ruff format; uv run ruff check
 pnpm --dir web exec tsc --noEmit; pnpm --dir web lint; pnpm --dir web build
@@ -48,10 +48,20 @@ Finally open the changed pages in the browser (light and dark theme, and a phone
 ## Layout
 
 * `src/stay_demand_forecasting/`: `cube.py` (SearchCube, AsOfView: raises `LeakageError` past the origin),
-  `features.py` (one `FeatureBuilder` per group), `calendar.py`, `models/`, `backtest.py`, `calibration.py`,
-  `runner.py` (steps `eda`, `backtest`, `forecast`, `export`, `report`), `reporting/` (dashboard JSON, report,
+  `features.py` (one `FeatureBuilder` per group, plus optional research groups), `calendar.py`, `models/`, `backtest.py`,
+  `calibration.py`, `explain.py` (SHAP), `recursive.py` (model study only), `quality.py` (data-quality audit,
+  optional `SpikeCleaner`), `geo.py` (province/county by point-in-polygon, display names; never a model input),
+  `runner.py` (steps `eda`, `backtest`, `evaluate`, `forecast`, `export`, `report`), `evaluation.py` (business view of the
+  backtest: level vs shape error, high-demand nights, growth), `reporting/` (dashboard JSON, report,
   feature explainer).
-* `configs/default.yaml`: every tunable value (windows, shrinkage, folds, model parameters).
+* `configs/default.yaml`: every tunable value (windows, shrinkage, folds, model parameters);
+  `configs/place_names_fa.yaml`: Persian province/county/place names and hand-checked city overrides.
+* `assets/geo/`: geoBoundaries IRN ADM1/ADM2 (OpenStreetMap, ODbL 1.0). Committed on purpose (not data from the
+  assignment); keep the attribution on every map that draws them (`MapCredit` in `web/src/components/charts/geo.tsx`)
+  and in the README. Known boundary errors are fixed by shape id in `geo.BOUNDARY_FIXES`.
+* `scripts/feature_study.py`, `scripts/model_study.py` and `scripts/cold_start_study.py` (cities the model never trained
+  on): experiments on the tuning folds against a seed-noise band; a change is adopted only if it also holds on the
+  hold-out (D-014 … D-017 in `docs/process/DECISIONS.md`).
 * `docs/guide/`: the chapters shown on the site (four sections, defined in `web/src/lib/sitemap.ts`); every chapter
   opens with a short "در یک نگاه" summary; `docs/process/`: progress log, decisions, experiments.
 * `web/`: Next.js 16 static export; data comes from `web/public/data/*.json` written by `sdf export`.

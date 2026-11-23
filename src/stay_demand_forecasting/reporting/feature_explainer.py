@@ -21,7 +21,7 @@ from .results import jalali_label
 
 EXAMPLE_CITY = 8978  # Ramsar (Mazandaran): a large, typical northern destination
 EXAMPLE_H = 6  # Thursday 6 Azar 1404, the first big weekend night after the cutoff
-CURVE_CITIES = (8978, 4820, 7432)  # Ramsar (huge), Kashmar (~1k searches), Delijan (~100): shrinkage chart
+CURVE_CITIES = (8978, 4820, 7432)  # Ramsar (huge), Kashmar (~1k searches), a village in Kashan county (~100)
 TOLERANCE = 1e-3  # snapshot features are stored as float32
 
 
@@ -246,13 +246,16 @@ class FeatureExplainer:
             check(name, float(night[name]))
         check("origin_dow", float(iran_weekday(cutoff)))
 
-        # ---- static: province, coordinates and the city index (categorical)
+        # ---- static: the province and city codes (categorical) and the coordinates
         meta = p.cities.row(c, named=True)
-        check("province", float(prov))
+        check("province", float(meta["province_code"]))
         check("lat", float(meta["lat"]))
         check("lon", float(meta["long"]))
         if "city_id" in feat:
-            check("city_id", float(c))
+            check("city_id", float(meta["city_code"]))
+
+        # ---- optional groups from the research review (only those switched on in features.extra_groups)
+        extra = self._extra_groups(view, c, t, h, base, obs, prov, checkin, check)
 
         # every model feature must be recomputed above, so a new feature cannot reach the site unexplained
         missing = [n for n in builder.model_features if n not in checked]
@@ -299,8 +302,140 @@ class FeatureExplainer:
             "season": season,
             "market": market,
             "calendar": calendar,
+            "extra": extra,
             "features": [{"name": n, "value": feat[n]} for n in builder.model_features],
         }
+
+    def _extra_groups(self, view, c, t, h, base, obs, prov, checkin, check) -> dict:
+        """Recomputes the enabled candidate groups for the example row; returns the inputs the chapter quotes."""
+        p = self._p
+        groups = set(p.settings.features.extra_groups)
+        o, cube, out = view.origin_idx, p.cube, {}
+        tail = lambda tt, lead: float(view.tail(tt, lead)[c])  # noqa: E731
+        if "lead_mix" in groups:
+            early, far = tail(t, h + 14) - tail(t, h + 30), tail(t, h + 30)
+            fresh = tail(t, h) - tail(t, h + 7)
+            check("obs_early_rel", early / base)
+            check("obs_far_rel", far / base)
+            check("obs_fresh_share", fresh / obs)
+            out["lead_mix"] = {"early": early, "far": far, "fresh": fresh}
+        if "activity" in groups:
+            cap = cube.axis.size - 1 - cube.axis.index(p.settings.forecast.cutoff)
+
+            def logged(back_lo: int, back_hi: int) -> np.ndarray:
+                """Per city: searches logged on days origin − back_hi … origin − back_lo, for check-ins up to
+                ``cap`` days after the window's last day (same rule at every origin)."""
+                last_day, total = o - back_lo, np.zeros(cube.n_cities)
+                for d in range(o - back_hi, last_day + 1):
+                    for tt in range(d, min(d + cube.max_lead, last_day + cap) + 1):
+                        total += view.window(tt, tt - d, tt - d)  # logged on day d for check-in tt
+                return total
+
+            now, prev, ly = logged(0, 6), logged(7, 13), logged(YEAR, YEAR + 6)
+            check("city_act7_rel", now[c] / (7 * base))
+            check("city_act_accel", (now[c] + 1) / (prev[c] + 1))
+            check("nat_act_yoy", now.sum() / ly.sum())
+            out["activity"] = {"now": now[c], "prev": prev[c], "nat_now": now.sum(), "nat_ly": ly.sum()}
+        if "pace" in groups:
+            obs_all, ly_all = view.tail(t, h), view.tail(t - YEAR, h)
+            in_prov = p.province_idx == prov
+            nat = obs_all.sum() / ly_all.sum()
+            pace_prov = (obs_all[in_prov].sum() + 500 * nat) / (ly_all[in_prov].sum() + 500)
+            pace_city = (obs + 50 * pace_prov) / (float(ly_all[c]) + 50)
+            check("pace_prov", pace_prov)
+            check("pace_city", pace_city)
+            out["pace"] = {"obs_ly": float(ly_all[c]), "nat": nat, "prov": pace_prov, "city": pace_city}
+        if "long_level" in groups:
+            year = view.demand(o - np.arange(365))
+            lvl28, lvl90, lvl365 = (float(np.nanmean(year[c, :n])) for n in (28, 90, 365))
+            prev84 = float(np.nanmean(year[c, 28:112]))
+            check("lvl90_rel", lvl90 / base)
+            check("lvl365_rel", lvl365 / base)
+            check("zero_share90", float(np.mean(year[c, :90] == 0)))
+            check("trend_28_112", (lvl28 + 1) / (prev84 + 1))
+            k = math.ceil(h / 7) + np.arange(8)
+            check("lvl_dow8_rel", float(np.mean([tail(int(t - 7 * kk), 0) for kk in k])) / base)
+            all28, all365 = np.nanmean(year[:, :28], axis=1), np.nanmean(year, axis=1)
+            share28, share365 = lvl28 / all28.sum(), lvl365 / all365.sum()
+            check("city_share28", share28)
+            check("share_trend", (share28 + 1e-6) / (share365 + 1e-6))
+            out["long_level"] = {"lvl90": lvl90, "lvl365": lvl365, "prev84": prev84, "share28": share28}
+        if "calendar_extra" in groups:
+            night = p.calendar.features([checkin]).row(0, named=True)
+            for name in ("dow_eff", "off_block_len", "is_ramadan", "is_mourning"):
+                check(name, float(night[name]))
+            ahead = [p.settings.forecast.cutoff + timedelta(days=k) for k in range(1, h + 1)]
+            check("log_off_days", float(sum(p.calendar.is_off(d) for d in ahead)))
+        if "last_year_align" in groups:
+            lvl_ly = float(np.mean(view.tail(o - YEAR - np.arange(28), 0)[c])) + 1.0
+            t_j = int(p.jalali_last_year_idx[t])
+            y_j, y_h = tail(t_j, 0), tail(t - 354, 0)
+            check("ly_jalali_rel", y_j / lvl_ly)
+            check("ly_hijri_rel", y_h / lvl_ly)
+            out["last_year_align"] = {
+                "jalali_date": str(cube.axis.date(t_j)),
+                "hijri_date": str(cube.axis.date(t - 354)),
+                "y_jalali": y_j,
+                "y_hijri": y_h,
+                "lvl_ly": lvl_ly,
+            }
+        if "geo" in groups:
+            meta = p.cities.row(c, named=True)
+            lat, lon = math.radians(meta["lat"]), math.radians(meta["long"])
+
+            def km(lat2: float, lon2: float) -> float:
+                a = (
+                    math.sin((math.radians(lat2) - lat) / 2) ** 2
+                    + math.cos(lat) * math.cos(math.radians(lat2)) * math.sin((math.radians(lon2) - lon) / 2) ** 2
+                )
+                return 2 * 6371.0 * math.asin(math.sqrt(a))
+
+            metros = {"Tehran": (35.6892, 51.3890), "Mashhad": (36.2605, 59.6168), "Isfahan": (32.6546, 51.6680)}
+            metros |= {"Tabriz": (38.0800, 46.2919), "Shiraz": (29.5918, 52.5837)}
+            dist = {k: km(*v) for k, v in metros.items()}
+            others = [km(r["lat"], r["long"]) for i, r in enumerate(p.cities.iter_rows(named=True)) if i != c]
+            check("dist_tehran", dist["Tehran"])
+            check("dist_metro", min(dist.values()))
+            check("neighbors_50km", float(sum(d <= 50 for d in others)))
+            out["geo"] = dist
+        if "curve_drift" in groups:
+            kappa = p.settings.features.curve_shrinkage
+
+            def nat_curve(days: int) -> float:
+                past = o - np.arange(days)
+                return float(np.nansum(view.tail(past, h)) / np.nansum(view.demand(past)))
+
+            f56, f14 = nat_curve(p.settings.features.curve_window_days), nat_curve(14)
+            steps, ratio = range(1, h + 1), 1.0
+            for step in steps:  # chain ladder over the latest 28 check-ins that passed lead step − 1
+                tt = o + step - 1 - np.arange(28)
+                ratio *= float(np.nansum(view.tail(tt, step)) / np.nansum(view.tail(tt, step - 1)))
+            check("curve_drift", f14 / f56)
+            check("curve_cl_ratio", ratio / f56)
+            past = o - np.arange(p.settings.features.curve_window_days)
+            num, den = np.nansum(view.tail(past, 14), axis=1), np.nansum(view.demand(past), axis=1)
+            f_nat = num.sum() / den.sum()
+            in_prov = p.province_idx == prov
+            f_prov = (num[in_prov].sum() + kappa * f_nat) / (den[in_prov].sum() + kappa)
+            check("city_f14", (num[c] + kappa * f_prov) / (den[c] + kappa))
+            out["curve_drift"] = {"f56": f56, "f14": f14, "chain_ladder": ratio}
+        if "city_profile" in groups:
+            days = o - np.arange(365)
+            days = days[days >= 0]
+            dem = np.array([tail(int(d), 0) for d in days])
+            cal = p.calendar_frame
+            dow, month = cal["dow"].to_numpy()[days], cal["jalali_month"].to_numpy()[days]
+            holiday = cal["is_holiday"].to_numpy().astype(bool)[days]
+            mean = float(dem.mean())
+            check("prof_weekend", float(dem[(dow == 5) | (dow == 6)].mean()) / mean)
+            check("prof_holiday", float(dem[holiday].mean() / dem[~holiday].mean()))
+            for k, season in enumerate(("spring", "summer", "autumn", "winter")):
+                check(f"prof_{season}", float(dem[(month - 1) // 3 == k].mean()) / mean)
+            check("prof_early", sum(tail(int(d), 14) for d in days) / float(dem.sum()))
+            check("prof_cv", float(dem.std()) / mean)
+            check("prof_log_level", math.log1p(mean))
+            out["city_profile"] = {"days": len(days), "mean": mean}
+        return out
 
 
 def _arr(values: np.ndarray) -> list[float | None]:

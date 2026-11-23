@@ -161,6 +161,66 @@ class DashboardExporter:
             "triangle": b.to_records(b.eda("triangle")),
             "validation": self._validation(),
             "pace_by_h": self._pace_by_h(),
+            "sparsity": self._sparsity(),
+            "quality": self._quality(),
+            "geo": self._geo(),
+        }
+
+    def _quality(self) -> dict:
+        """Data-quality audit (quality.py): summary, the spike list with names, platform-wide drops, late cities."""
+        b = self._bundle
+        names = b.cities.select("city_code", "name_fa", "province_fa")
+        spikes = b.eda("quality_spikes").join(names, on="city_code", how="left").sort("n", descending=True)
+        late = b.eda("quality_late_cities").join(names, on="city_code", how="left")
+        return {
+            "summary": b.to_records(b.eda("quality_summary")),
+            "spikes": b.to_records(spikes),
+            "drops": b.to_records(b.eda("quality_drops")),
+            "late_cities": b.to_records(late),
+            "lead_tail": b.to_records(b.eda("quality_lead_tail")),
+        }
+
+    def _geo(self) -> dict:
+        """Boundary layers (simplified geoBoundaries), per-city and per-province geography, hold-out error per city."""
+        from ..geo import CityNamer, web_layers
+
+        b = self._bundle
+        root = Path(__file__).resolve().parents[3]
+        namer = CityNamer(root / "configs" / "place_names_fa.yaml", root / "assets" / "geo")
+        provinces = b.eda("geo_provinces")
+        layers = web_layers(
+            root / "assets" / "geo", namer.provinces_fa, namer.counties_fa, set(provinces["province_en"].to_list())
+        )
+        cities = b.eda("geo_cities")
+        if (b.paths.backtest / "predictions.parquet").exists():
+            err = b.city_errors.select("city_code", holdout_wape="wape", holdout_bias="bias")
+            cities = cities.join(err, on="city_code", how="left")
+        return {
+            **layers,
+            "cities": b.to_records(cities),
+            "province_summary": b.to_records(provinces),
+        }
+
+    def _sparsity(self) -> dict:
+        """Zero (city, night) cells, Poisson / negative-binomial P(0) per city, zero remaining pickup by horizon."""
+        b = self._bundle
+        cities = b.eda("sparsity_cities").select(
+            "city_code",
+            "name_fa",
+            "province_fa",
+            "mean",
+            "zero_share",
+            "p0_poisson",
+            "p0_local",
+            "p0_nb",
+            "volume_share",
+            "nights_with_demand",
+        )
+        return {
+            "summary": b.to_records(b.eda("sparsity_summary"))[0],
+            "cities": b.to_records(cities.sort("mean", descending=True)),
+            "months": b.to_records(b.eda("sparsity_months").select("month", "start", "zero_share", "active_cities")),
+            "remaining": b.to_records(b.eda("sparsity_remaining")),
         }
 
     def _validation(self) -> list[dict]:
@@ -198,6 +258,31 @@ class DashboardExporter:
             "horizon_bucket": b.to_records(b.horizon_table.select("model", "h_bucket", "wape", "bias", "error_share")),
             "tiers": b.to_records(b.tier_table.select("model", "tier", "wape", "bias", "volume_share", "error_share")),
             "weekday": b.to_records(b.weekday_table.select("model", "dow", "wape", "bias")),
+            "province": b.to_records(
+                b.province_table.select(
+                    "model", "province_fa", "province_en", "wape", "bias", "volume_share", "error_share"
+                )
+            ),
+            "size": b.to_records(
+                b.size_table.select(
+                    "model", "size_order", "size", "n_cities", "wape", "bias", "volume_share", "error_share"
+                )
+            ),
+            "daytype": b.to_records(
+                b.daytype_table.select(
+                    "model",
+                    "day_type",
+                    "n_days",
+                    "wape",
+                    "bias",
+                    "wape_holdout",
+                    "bias_holdout",
+                    "volume_share",
+                    "error_share",
+                )
+            ),
+            "city_errors": self._city_errors(),
+            "shap": self._shap(),
             "importance": b.to_records(b.importance_summary.head(25)),
             "coverage": b.to_records(b.coverage),
             "aggregation": b.to_records(b.aggregation),
@@ -205,9 +290,55 @@ class DashboardExporter:
             "calibration": json.loads((b.paths.backtest / "calibration.json").read_text(encoding="utf-8")),
             "conformal": self._conformal(),
             "ablation": self._ablation(),
+            "model_study": self._model_study(),
+            "business": {k: b.to_records(v) for k, v in b.business.items()},
             "fold_meta": self._fold_meta(),
             "backtest_daily": self._backtest_daily(),
             "settings": self._settings_summary(),
+        }
+
+    def _city_errors(self) -> dict:
+        """Which cities carry the hold-out error: the top 20 and the cumulative curve over all cities."""
+        b = self._bundle
+        tab = b.city_errors
+        top = tab.head(20).select(
+            "rank",
+            "city_code",
+            "name_fa",
+            "province_fa",
+            "volume_rank",
+            "wape",
+            "bias",
+            "error_share",
+            "volume_share",
+            "cum_error_share",
+        )
+        return {
+            "top": b.to_records(top),
+            "curve": {
+                "error": _arr(tab["cum_error_share"], 5),
+                "volume": _arr(tab["cum_volume_share"], 5),
+            },
+        }
+
+    def _shap(self, n_global: int = 20, n_horizon: int = 15, n_dependence: int = 4) -> dict:
+        """SHAP importance overall and per horizon bucket, and a sample for dependence plots."""
+        b = self._bundle
+        imp = b.shap_importance
+        overall = imp.filter(pl.col("h_bucket") == "all").sort("share", descending=True)
+        top = overall.head(n_horizon)["feature"].to_list()
+        by_h = imp.filter(pl.col("feature").is_in(top) & (pl.col("h_bucket") != "all"))
+        sample = b.shap_sample
+        numeric = [f for f in overall["feature"].to_list() if f not in ("city_id", "province")][:n_dependence]
+        return {
+            "global": b.to_records(overall.head(n_global).select("feature", "share", "sd")),
+            "order": top,
+            "by_horizon": b.to_records(by_h.select("feature", "h_bucket", "share")),
+            "dependence": {
+                f: {"x": _arr(sample[f], 4), "shap": _arr(sample[f"shap__{f}"], 4), "h": _arr(sample["h"], 0)}
+                for f in numeric
+            },
+            "n_rows": int(sample.height),
         }
 
     def _fold_meta(self) -> list[dict]:
@@ -285,6 +416,37 @@ class DashboardExporter:
             / pl.col("vol").filter(pl.col("fold") != "Tir 1404").sum(),
         )
         return {"rows": self._bundle.to_records(rows), "summary": self._bundle.to_records(summary)}
+
+    def _model_study(self) -> dict:
+        """Modeling alternatives (scripts/model_study.py, E9–E11): per-variant WAPE on the screening folds, the
+        recursive variant's day-by-day predicted/true ratio, the post-hoc calibration/blend checks and the
+        new-city test (scripts/cold_start_study.py: the same cities' error when trained on vs never seen)."""
+        root = self._bundle.paths.root
+        path = root / "model_study.csv"
+        cold_path = root / "cold_start.csv"
+        cold = self._bundle.to_records(pl.read_csv(cold_path)) if cold_path.exists() else []
+        if not path.exists():
+            return {"variants": [], "steps": [], "posthoc": {}, "cold_start": cold}
+        rows = pl.read_csv(path)
+        variants = (
+            rows.group_by("fold_set", "variant", maintain_order=True)
+            .agg(pl.col("overall_wape", "wape_no_war", "overall_bias").first())
+            .sort("fold_set", "overall_wape")
+        )
+        steps_path = root / "model_study" / "recursive_steps__screen.parquet"  # plain recursive variant
+        steps = (
+            pl.read_parquet(steps_path).with_columns(ratio=pl.col("predicted") / pl.col("true")).sort("fold", "step")
+            if steps_path.exists()
+            else pl.DataFrame()
+        )
+        posthoc_path = root / "model_study_posthoc.json"
+        return {
+            "variants": self._bundle.to_records(variants),
+            "folds": self._bundle.to_records(rows.select("fold_set", "variant", "fold", "wape", "bias")),
+            "steps": self._bundle.to_records(steps) if steps.height else [],
+            "posthoc": json.loads(posthoc_path.read_text(encoding="utf-8")) if posthoc_path.exists() else {},
+            "cold_start": cold,
+        }
 
     def _index(self) -> list[dict]:
         """Small city index for the dashboard's search (name, province, forecast)."""
