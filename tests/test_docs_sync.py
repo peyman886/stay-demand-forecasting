@@ -121,3 +121,12 @@ def test_every_chapter_is_in_the_site_map_once() -> None:
         f"chapters and sitemap.ts differ: missing from the menu {sorted(set(files) - set(listed))}, "
         f"no file for {sorted(set(listed) - set(files))}"
     )
+
+
+def test_report_sources_are_listed_in_the_glossary() -> None:
+    """The report cites ``reporting/references.py``; the site lists the same sources at the end of the glossary."""
+    from stay_demand_forecasting.reporting.references import REFERENCES
+
+    glossary = (GUIDE / "13-glossary.md").read_text(encoding="utf-8")
+    missing = [r.key for r in REFERENCES if r.url not in glossary]
+    assert not missing, f"sources missing from docs/guide/13-glossary.md: {missing}"

@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -140,6 +141,15 @@ VARIANTS: dict[str, Variant] = {
         settings=lambda s: with_objectives(s, "l1", "tweedie", tweedie={"tweedie_variance_power": 1.5}),
     ),
     "log_l2": Variant("L1 + L2 on log1p(R/base)", model=log_l2),
+    # E13: the target normalisation (R/base) and the base weight, each removed on its own
+    "unweighted": Variant(
+        "target R/base with unit weights (every row counts the same, not by its searches)",
+        model=lambda p: p.main_model(weight_fn=lambda t: 1.0 / t["base"].to_numpy()),
+    ),
+    "raw_target": Variant(
+        "target R in searches with unit weights (same L1 loss, leaves in searches)",
+        model=lambda p: p.main_model(scaled=False),
+    ),
     "leaves_31": Variant("num_leaves 31", settings=lambda s: with_lgbm(s, num_leaves=31)),
     "leaves_127": Variant("num_leaves 127", settings=lambda s: with_lgbm(s, num_leaves=127)),
     "min_leaf_1000": Variant("min_data_in_leaf 1000", settings=lambda s: with_lgbm(s, min_data_in_leaf=1000)),
@@ -338,6 +348,7 @@ def posthoc(base: Settings) -> dict:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # the summary table has non-ASCII notes; Windows pipes default to cp1252
     parser = argparse.ArgumentParser()
     parser.add_argument("variants", nargs="*")
     parser.add_argument(

@@ -319,3 +319,34 @@ weighted, 50 largest cities; ≈ 20 % of nights qualify at λ = 1.3, 23 % at 1.2
 Forecast vs actual growth over the same month last year: Azar 1403 −1.4 vs +0.1 %, Mehr 1404 +23.3 vs +26.5 %, Aban 1404
 +35.8 vs +37.1 % (multiplicative pickup −7.4, +48.4, +29.6 %). The report's separate "weekday profile" benchmark is our
 seasonal naive (mean of the last four same-weekday nights). No model change; evaluation only.
+
+## E13 — What the target normalisation and the base weight are worth (tuning folds only)
+
+The production model learns `r = R/base` with weight `base`, so its L1 loss is exactly `Σ|R − R̂|`, the WAPE
+numerator. Two variants remove one piece each (`scripts/model_study.py unweighted raw_target`), same decision rule
+as E9 (a candidate must be below the seed band on both numbers):
+
+* `unweighted`: target `R/base`, unit weights; the loss becomes the mean absolute *relative* error, every row equal.
+* `raw_target`: target `R` in searches, unit weights (`LightGBMForecaster(scaled=False)`); the same loss as production,
+  but leaves hold counts instead of shares of a normal day.
+
+| Variant | Dey | Esfand | Ordib. | Tir (war) | Shahr. | 5 folds | w/o Tir |
+|---|---|---|---|---|---|---|---|
+| production (`R/base`, weight `base`) | 13.0 | 18.5 | 14.5 | 33.7 | 17.2 | 19.27 | 16.12 |
+| `R/base`, unit weights | 13.0 | 18.3 | 17.1 | 30.4 | 16.8 | 19.03 | 16.55 |
+| raw `R`, unit weights | 13.5 | 17.0 | 17.2 | 29.7 | 17.4 | 19.01 | 16.68 |
+
+Neither is a candidate: without the war fold both sit inside the seed band (15.92–16.70), behind production, mostly
+through Ordibehesht; they are ahead on 5 folds only because of Tir, where the 28-day base was inflated by the exodus
+spike and anything divided or weighted by it suffers (the reason the war window is excluded from training). The
+evidence for the normalisation on normal months is therefore modest, smaller than the argument for it; the report says
+so. Production unchanged. (Raw-target training is ~2× faster, as a side note.)
+
+## Cube benchmark — what `SearchCube` and the tail sums save
+
+`scripts/cube_benchmark.py` computes O, the last-7-day searches and the completion-curve numerator (56 past
+check-ins × 31 horizons) for 24 origins two ways and asserts they are equal: filter + group-by on the 3.36 M-row long
+table with Polars (44.9 ms per origin) vs `AsOfView` lookups (4.9 ms), 9× faster. Building the cube and its tail sums
+takes 0.24 s and 58 MB (int32); the full snapshot table (44 features, 252 origins, 2.5 M rows) 5.5 s, i.e. less than the
+direct route needs for those three quantities alone (≈ 11 s). Numbers land in `artifacts/cube_benchmark.json`, which
+the report quotes.

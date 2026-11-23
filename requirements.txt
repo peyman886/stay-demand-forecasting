@@ -19,7 +19,9 @@ kiwisolver==1.5.1
 lightgbm==4.7.0
     # via stay-demand-forecasting
 markupsafe==3.0.4
-    # via jinja2
+    # via
+    #   jinja2
+    #   stay-demand-forecasting
 matplotlib==3.11.2
     # via stay-demand-forecasting
 narwhals==2.29.0

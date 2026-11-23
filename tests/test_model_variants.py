@@ -71,3 +71,16 @@ def test_total_target_never_below_observed(cube, cities, province_idx) -> None:
     test = store.origin_rows(date(2025, 3, 20), date(2025, 4, 19))
     pred = model.fit(store.training_rows(date(2025, 3, 20))).predict(test)
     assert (pred >= test["obs"].to_numpy()).all()
+
+
+def test_scaled_target_is_a_share_of_base_and_raw_target_is_searches() -> None:
+    """Normalising by base changes what a leaf means, not the loss: each form represents its own "constant" exactly."""
+    rng = np.random.default_rng(0)
+    base = rng.choice([2.0, 30.0, 2000.0], 300)
+    frame = pl.DataFrame({"x": rng.normal(size=300), "base": base, "obs": np.full(300, 5.0)})
+    share = frame.with_columns(remaining=0.5 * pl.col("base"))  # R is half a normal day in every city
+    count = frame.with_columns(remaining=pl.lit(10.0))  # R is ten searches in every city
+    scaled = LightGBMForecaster(["x"], [], PARAMS, 5, seed=1).fit(share).predict(share)
+    raw = LightGBMForecaster(["x"], [], PARAMS, 5, seed=1, scaled=False).fit(count).predict(count)
+    np.testing.assert_allclose(scaled, 5.0 + 0.5 * base)
+    np.testing.assert_allclose(raw, 15.0)

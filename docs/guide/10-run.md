@@ -29,6 +29,17 @@ uv run sdf all               # eda → backtest → evaluate → forecast → ex
 uv run pytest                # tests, including the leakage test
 ```
 
+بدون uv هم می‌شود، با pip و همان نسخه‌های قفل‌شده در `requirements.txt` (روی یک محیط تازه آزموده شد). نصب با `-e`
+لازم است تا `configs/` و `assets/` کنار کد بمانند:
+
+```bash
+python -m venv .venv && .venv\Scripts\activate   # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+pip install --no-deps -e .                       # registers the sdf command
+sdf all
+pip install pytest && pytest                     # tests (pytest is a dev dependency)
+```
+
 اگر داده جای دیگری است:
 
 ```bash

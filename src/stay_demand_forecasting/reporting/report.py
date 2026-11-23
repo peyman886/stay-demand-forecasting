@@ -21,6 +21,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from ..calendar import JALALI_MONTHS_EN, JALALI_MONTHS_FA
 from ..config import PROJECT_ROOT, Settings
 from . import charts
+from .references import CitationIndex
 from .results import FINAL, MODEL_LABELS, ResultBundle, jalali_label
 
 log = logging.getLogger(__name__)
@@ -94,7 +95,12 @@ class HtmlReportBuilder:
         self._env = env
 
     def build(self, out_html: Path) -> Path:
-        html = self._env.get_template("report.html.j2").render(**self._context())
+        citations = CitationIndex()
+        html = self._env.get_template("report.html.j2").render(
+            **self._context(), cite=citations.cite, references=citations
+        )
+        if citations.uncited():
+            log.warning("references never cited in the report: %s", ", ".join(citations.uncited()))
         out_html.write_text(html, encoding="utf-8")
         log.info("report: %s", out_html)
         pdf = self._to_pdf(out_html)
@@ -163,6 +169,10 @@ class HtmlReportBuilder:
             "labels": MODEL_LABELS,
             "calibration": json.loads((b.paths.backtest / "calibration.json").read_text(encoding="utf-8")),
             "stats": json.loads((b.paths.backtest / "snapshot_stats.json").read_text(encoding="utf-8")),
+            # timing of the cube vs direct Polars queries (scripts/cube_benchmark.py); optional
+            "bench": json.loads(bench.read_text(encoding="utf-8"))
+            if (bench := b.paths.root / "cube_benchmark.json").exists()
+            else None,
             "charts": {
                 "pace": charts.pace_chart(b.eda("pace")),
                 "monthly": charts.monthly_chart(b.eda("monthly")),
