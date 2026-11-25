@@ -23,7 +23,7 @@ What to update, by kind of change:
 | Change | Update |
 |---|---|
 | Feature added / removed / renamed / formula changed | `docs/guide/04-features.md` (prose, example, name), `web/src/lib/featureInfo.ts`, `reporting/feature_explainer.py` (the worked example re-derives every feature and asserts it equals the builder output) |
-| Model, loss, ensemble, calibration, intervals | `docs/guide/05-models.md`, `06-validation.md`, `07-results.md`, `08-forecast.md`, `12-interview-qa.md`, the report template `reporting/templates/report.html.j2` |
+| Model, loss, ensemble, calibration, intervals | `docs/guide/05-models.md`, `06-validation.md`, `07-results.md`, `08-forecast.md`, `12-questions.md`, the report template `reporting/templates/report.html.j2` |
 | New EDA finding or chart | a chart component in `web/src/components/charts/`, its id in `FIGURE_IDS` (`web/src/components/Figure.tsx`), its title/caption/data in `web/src/lib/figures.ts`, a `{{figure:id}}` marker in the chapter that discusses it |
 | New, removed or reordered chapter | the file in `docs/guide/NN-slug.md` and its line in `web/src/lib/sitemap.ts` (menu, home page, search, breadcrumbs and prev/next all read it) |
 | Any number the forecast or the backtest produces | re-run, then fix every hard-coded number in `docs/guide/*.md`, `README.md` and `docs/process/*.md` (`grep` the old value) |

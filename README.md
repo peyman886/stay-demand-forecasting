@@ -127,7 +127,7 @@ source code, opens with a short summary, and has an on-page outline:
 | Azar 1404 forecast | `/forecast/` (nights, pace per night, triangulation, provinces, top cities, risks), `/map/` (3D column per city), `/cities/` (history + forecast + band per city, CSV download) |
 | Method, step by step | `/problem/`, `/data/`, `/eda/`, `/features/`, `/models/`, `/validation/`, `/results/`: seven numbered chapters, 67 live figures and diagrams (as-of triangle, search cube, data-quality audit, maps of Iran and each province, worked feature example, shrinkage, zero inflation, model flow, ablation, backtest replay, error by province / city / day type, SHAP by horizon, conformal widths, …) |
 | Engineering | `/architecture/`, `/run/`, `/dashboard/` (how this site and the report are built and kept in sync) |
-| Reference | `/interview-qa/` (one-minute pitch + collapsible questions), `/glossary/` |
+| Reference | `/questions/` (overall summary + answers to likely questions), `/glossary/` (terms and sources) |
 
 ## Repository layout
 
