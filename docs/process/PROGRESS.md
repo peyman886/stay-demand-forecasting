@@ -267,3 +267,13 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   the report's commands, a pip route for `requirements.txt` (tested in a fresh venv), small doc staleness;
   answered or accepted the rest. `markupsafe` is now a direct dependency (the report imports it).
 * `results.csv` unchanged.
+
+## Stage 16 — Structure review (done, 2026-11-25)
+
+* Reviewed the layout end to end. The package's import graph has no cycles and runs one way (cube, calendar, config →
+  features → models → backtest → pipeline → runner → cli; `reporting/` on top), every module has one job, tests mirror
+  the modules, and `web/` has no unused files. A deeper split into subpackages would only move files around.
+* Two changes: the nine optional research feature groups moved out of `features.py` into `candidate_features.py`, so
+  `features.py` holds only what the production model uses (`_broadcast` / `_ratio` became the shared `broadcast` /
+  `safe_ratio`); `analysis.py` is now `eda.py`, named after the step it serves. Pure moves: 74 tests pass, `sdf eda`,
+  `forecast`, `export` and `report` re-ran and `results.csv` is byte-identical.

@@ -12,23 +12,25 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from stay_demand_forecasting.config import Settings
-from stay_demand_forecasting.features import (
+from stay_demand_forecasting.candidate_features import (
     ActivityFeatures,
-    AdditivePickupFeatures,
     CalendarExtraFeatures,
-    CalendarFeatures,
     CityProfileFeatures,
-    CompletionCurveFeatures,
     CurveDriftFeatures,
     GeoFeatures,
     LastYearAlignFeatures,
     LeadMixFeatures,
-    LevelFeatures,
     LongLevelFeatures,
+    PaceFeatures,
+)
+from stay_demand_forecasting.config import Settings
+from stay_demand_forecasting.features import (
+    AdditivePickupFeatures,
+    CalendarFeatures,
+    CompletionCurveFeatures,
+    LevelFeatures,
     MarketFeatures,
     ObservedFeatures,
-    PaceFeatures,
     SeasonalFeatures,
     StaticCityFeatures,
 )

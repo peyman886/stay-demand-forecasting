@@ -21,7 +21,8 @@ stay-demand-forecasting/
 │   ├── quality.py                DataQualityAuditor (spikes, lead cut-off, drops, …) + optional SpikeCleaner
 │   ├── calendar.py               JalaliMonth, IranCalendar (official holidays)
 │   ├── cube.py                   SearchCube + AsOfView  (the anti-leakage core)
-│   ├── features.py               FeatureBuilders (+ 9 optional groups) + SnapshotBuilder + LabelBuilder
+│   ├── features.py               the 8 production FeatureBuilders + SnapshotBuilder + LabelBuilder
+│   ├── candidate_features.py     9 optional feature groups from the research review (off by default)
 │   ├── models/                   Forecaster interface, baselines, LightGBM, ensemble
 │   ├── backtest.py               Fold, FoldPlanner, SnapshotStore, Backtester
 │   ├── calibration.py            scale calibration + conformal intervals
@@ -29,7 +30,7 @@ stay-demand-forecasting/
 │   ├── explain.py                TreeSHAP importance on the hold-out folds, per horizon
 │   ├── evaluation.py             business view of the backtest: level vs shape error, high-demand nights, growth
 │   ├── recursive.py              recursive (one-day-ahead) forecasting, for the model study
-│   ├── analysis.py               EDA tables (shared by the report and this site)
+│   ├── eda.py                    EDA tables for the eda step (shared by the report and this site)
 │   ├── geo.py                    province / county by point-in-polygon, city names (display only)
 │   ├── pipeline.py               ForecastPipeline: wires the components
 │   ├── runner.py                 runs the steps, writes artifacts and outputs
@@ -63,7 +64,7 @@ stay-demand-forecasting/
 | `DataQualityAuditor`، `SpikeCleaner` | بررسی کیفیت فراتر از شکل داده (جهش‌ها، قطع lead، افت‌ها، شهرهای دیرفعال)؛ پاک‌کردن اختیاری جهش‌های یک‌شهره | `quality.py` |
 | `SearchCube` | آرایه‌ی `counts[city, checkin, lead]` و جمع تجمعی آن | `cube.py` |
 | `AsOfView` | همان مکعب از دید یک روز؛ خواندن بعد از آن روز خطا می‌دهد | `cube.py` |
-| `FeatureBuilder` (هشت زیرکلاس، به‌علاوه‌ی نُه گروه اختیاری) | هر گروه ویژگی یک کلاس؛ گروه‌های اختیاری با اسم در `features.extra_groups` روشن می‌شوند | `features.py` |
+| `FeatureBuilder` (هشت زیرکلاس، به‌علاوه‌ی نُه گروه اختیاری) | هر گروه ویژگی یک کلاس؛ گروه‌های اختیاری با اسم در `features.extra_groups` روشن می‌شوند | `features.py`، `candidate_features.py` |
 | `SnapshotBuilder` | اجرای همه‌ی builderها برای یک origin و ساختن جدول | `features.py` |
 | `LabelBuilder` | چسباندن برچسب R از داده‌ی کامل | `features.py` |
 | `Forecaster` و زیرکلاس‌ها | پنج روش ساده و LightGBM پشت یک اینترفیس | `models/` |

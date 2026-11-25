@@ -17,9 +17,9 @@ from pathlib import Path
 
 import polars as pl
 
-from .analysis import EdaAnalyzer
 from .calibration import ConformalIntervals, RemainingScaleCalibrator
 from .config import PROJECT_ROOT, Settings
+from .eda import EdaAnalyzer
 from .geo import CityNamer
 from .metrics import horizon_bucket, summarize
 from .pipeline import ForecastPipeline

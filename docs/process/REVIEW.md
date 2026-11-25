@@ -27,5 +27,6 @@ does not hold, with the evidence), **accepted** (a real limitation, stated in th
 | 19 | Report | No scientific or industry sources. | 36 sources, each DOI checked on Crossref or page opened, cited in the text and listed at the end; the same list is on the glossary page (sync test). | fixed |
 | 20 | Docs | Small staleness: the test-function count, the scripts list. | Updated. | fixed |
 | 21 | Packaging | The zip carries `CLAUDE.md` and `docs/process/` (working notes). | Kept: they show how the work was done and contain nothing private. The owner can drop them before sending. | accepted |
+| 22 | Structure | `features.py` mixed the production builders with nine research groups no model uses; `analysis.py` did not say it holds the EDA tables. | Research groups moved to `candidate_features.py`, `analysis.py` renamed `eda.py`; the rest of the layout (acyclic, one-way imports, one job per module) was kept. | fixed |
 
 Nothing in this review changed the forecast: `outputs/results.csv` is byte-identical to v1.0.
