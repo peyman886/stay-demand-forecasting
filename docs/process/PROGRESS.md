@@ -277,3 +277,17 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   `features.py` holds only what the production model uses (`_broadcast` / `_ratio` became the shared `broadcast` /
   `safe_ratio`); `analysis.py` is now `eda.py`, named after the step it serves. Pure moves: 74 tests pass, `sdf eda`,
   `forecast`, `export` and `report` re-ran and `results.csv` is byte-identical.
+
+## Stage 17 — A second technical report, written from scratch (done, 2026-11-25)
+
+* `outputs/report_v2.html` and `report_v2.pdf` (`reporting/report_v2.py`, template `report_v2.html.j2`), next to the
+  first report, which is unchanged; `sdf report` builds both. Same numbers (from `ResultBundle`), new writing and design:
+  a hero chart of the 30 nights (logged by 30 Aban vs the model's remainder, 80 % band, last year), five colour-coded
+  parts (problem & data, method, evaluation, forecast, appendix), a sticky contents list, light and dark themes with a
+  switch, print styles for the PDF, phone layout with charts that scroll inside their frame.
+* Charts are inline SVG from `reporting/svg.py` (stacked columns, lines with bands and shaded ranges, right-to-left
+  horizontal bars, grouped columns, fold timeline) with CSS classes instead of colours, so the themes restyle them;
+  native tooltips on every mark. Series palette: the dataviz reference slots (blue, orange, aqua, yellow, magenta),
+  validated for colour-vision deficiency in both themes; each model keeps one colour across the report.
+* `tests/test_report_svg.py`: well-formed SVG, RTL anchors, one mark per value. Site (run and dashboard chapters),
+  README and CLAUDE.md describe both reports.

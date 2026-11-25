@@ -58,7 +58,7 @@ uv run sdf --data-dir D:/somewhere/datasets all
 | `evaluate` | از پیش‌بینی‌های backtest نگاه کسب‌وکاری را می‌سازد: خطای سطح و شکل، شب‌های پرتقاضا، رشد پیش‌بینی‌شده در برابر واقعی (فصل نتایج) | چند ثانیه |
 | `forecast` | مدل نهایی را روی همه‌ی گذشته آموزش می‌دهد و آذر ۱۴۰۴ را پیش‌بینی می‌کند | حدود ۳ دقیقه |
 | `export` | JSONهای این سایت را می‌نویسد و مثال فصل ویژگی‌ها را با کد مقایسه می‌کند | چند ثانیه |
-| `report` | گزارش HTML و PDF را می‌سازد | چند ثانیه |
+| `report` | دو گزارش فنی را می‌سازد، هر کدام HTML و PDF | چند ثانیه |
 
 چک داده جزو مرحله‌ی اول همیشه اجرا می‌شود؛ `sdf validate` فقط وقتی لازم است که بخواهید **فقط** داده را چک کنید. هر مرحله
 جدا هم قابل اجراست (`uv run sdf forecast`، `uv run sdf report` و …) و از خروجی‌های قبلی روی دیسک استفاده می‌کند؛ مثلاً
@@ -69,7 +69,8 @@ uv run sdf --data-dir D:/somewhere/datasets all
 | فایل | محتوا |
 |---|---|
 | `outputs/results.csv` | <bdi>cluster_code, checkin, predicted_demand</bdi> برای ۳۲۱ × ۳۰ = ۹٬۶۳۰ سطر؛ فایل تحویلی |
-| `outputs/report.html` و `report.pdf` | گزارش فنی |
+| `outputs/report.html` و `report.pdf` | گزارش فنی اول |
+| `outputs/report_v2.html` و `report_v2.pdf` | گزارش فنی دوم، از صفر بازنویسی‌شده |
 | `requirements.txt` | فهرست کتابخانه‌ها، ساخته‌شده از `uv.lock` |
 | `artifacts/` | جدول‌های EDA، پیش‌بینی‌های backtest، ضریب کالیبراسیون، جدول بازه و اهمیت ویژگی‌ها |
 | `web/public/data/*.json` | داده‌ی این سایت (فصل «این سایت و گزارش») |

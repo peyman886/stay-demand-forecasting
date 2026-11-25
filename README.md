@@ -109,7 +109,8 @@ pip install --no-deps -e .                       # registers the sdf command
 sdf all
 ```
 
-Outputs: `outputs/results.csv`, `outputs/report.html`, `outputs/report.pdf`.
+Outputs: `outputs/results.csv`, and two technical reports, each as HTML and PDF: `outputs/report.html` (the first)
+and `outputs/report_v2.html` (rewritten from scratch: colour-coded parts, inline SVG charts, light and dark themes).
 
 Dashboard (Next.js, static export) after `sdf all` has written `web/public/data/`:
 
@@ -148,7 +149,7 @@ src/stay_demand_forecasting/
   pipeline.py, runner.py    orchestration and artifacts
   eda.py                    EDA tables, incl. sparsity and geography
   geo.py                    province / county by point-in-polygon, city names (display only)
-  reporting/                dashboard JSON, HTML/PDF report
+  reporting/                dashboard JSON, the two HTML/PDF reports (report.py, report_v2.py + svg.py)
 assets/geo/                 province and county boundaries (geoBoundaries IRN ADM1/ADM2, ODbL 1.0)
 scripts/                    ablation, feature study (E8), model study (E9–E11, E13), new-city test (E11), metric checks (E12),
                             cube benchmark

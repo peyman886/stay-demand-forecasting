@@ -23,7 +23,7 @@ What to update, by kind of change:
 | Change | Update |
 |---|---|
 | Feature added / removed / renamed / formula changed | `docs/guide/04-features.md` (prose, example, name), `web/src/lib/featureInfo.ts`, `reporting/feature_explainer.py` (the worked example re-derives every feature and asserts it equals the builder output) |
-| Model, loss, ensemble, calibration, intervals | `docs/guide/05-models.md`, `06-validation.md`, `07-results.md`, `08-forecast.md`, `12-questions.md`, the report template `reporting/templates/report.html.j2` |
+| Model, loss, ensemble, calibration, intervals | `docs/guide/05-models.md`, `06-validation.md`, `07-results.md`, `08-forecast.md`, `12-questions.md`, the report templates `reporting/templates/report.html.j2` and `report_v2.html.j2` |
 | New EDA finding or chart | a chart component in `web/src/components/charts/`, its id in `FIGURE_IDS` (`web/src/components/Figure.tsx`), its title/caption/data in `web/src/lib/figures.ts`, a `{{figure:id}}` marker in the chapter that discusses it |
 | New, removed or reordered chapter | the file in `docs/guide/NN-slug.md` and its line in `web/src/lib/sitemap.ts` (menu, home page, search, breadcrumbs and prev/next all read it) |
 | Any number the forecast or the backtest produces | re-run, then fix every hard-coded number in `docs/guide/*.md`, `README.md` and `docs/process/*.md` (`grep` the old value) |
@@ -53,8 +53,9 @@ Finally open the changed pages in the browser (light and dark theme, and a phone
   `calibration.py`, `explain.py` (SHAP), `recursive.py` (model study only), `quality.py` (data-quality audit,
   optional `SpikeCleaner`), `geo.py` (province/county by point-in-polygon, display names; never a model input),
   `runner.py` (steps `eda`, `backtest`, `evaluate`, `forecast`, `export`, `report`), `evaluation.py` (business view of the
-  backtest: level vs shape error, high-demand nights, growth), `reporting/` (dashboard JSON, report,
-  feature explainer).
+  backtest: level vs shape error, high-demand nights, growth), `reporting/` (dashboard JSON, feature explainer,
+  two reports: `report.py` → `outputs/report.html`, and `report_v2.py` → `outputs/report_v2.html`, a rewrite from
+  scratch whose charts are inline SVG from `svg.py`; `sdf report` builds both, each with a PDF).
 * `configs/default.yaml`: every tunable value (windows, shrinkage, folds, model parameters);
   `configs/place_names_fa.yaml`: Persian province/county/place names and hand-checked city overrides.
 * `assets/geo/`: geoBoundaries IRN ADM1/ADM2 (OpenStreetMap, ODbL 1.0). Committed on purpose (not data from the

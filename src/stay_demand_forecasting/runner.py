@@ -236,9 +236,12 @@ class Runner:
         log.info("dashboard: %s (%.0f KB)", path.name, path.stat().st_size / 1024)
 
     def report(self) -> None:
+        """Both technical reports: the first (report.html) and the one rewritten from scratch (report_v2.html)."""
         from .reporting.report import HtmlReportBuilder
+        from .reporting.report_v2 import HtmlReportV2Builder
 
         HtmlReportBuilder(self.paths, self.settings).build(self.paths.outputs / "report.html")
+        HtmlReportV2Builder(self.paths, self.settings).build(self.paths.outputs / "report_v2.html")
 
     def _baseline_forecasts(self) -> pl.DataFrame:
         """National daily forecasts of the (fit-free) benchmark methods at the real cutoff, for triangulation."""

@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیش‌بینی تقاضای آذر ۱۴۰۴</title>
+<script>
+  (function () {
+    try { var t = localStorage.getItem("report-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<style>
+{{ font_face | safe }}
+:root{
+  --bg:#ffffff; --panel:#f4f6fb; --panel-2:#e9edf6; --ink:#16203a; --ink-2:#465069; --muted:#7a8299; --hair:#e1e5ee;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --base:#bcc4d6;
+  --band:rgba(42,120,214,.15); --hold:rgba(42,120,214,.16); --war:rgba(235,104,52,.16);
+  --p-a:#0b8783; --p-b:#6a4cc9; --p-c:#2457b8; --p-d:#c06f00; --p-e:#5b6478;
+  --accent:var(--p-e);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1424; --panel:#161d33; --panel-2:#1d2642; --ink:#e8ebf5; --ink-2:#b9c0d4; --muted:#8a92aa; --hair:#2a3456;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --base:#4b577a;
+    --band:rgba(57,135,229,.22); --hold:rgba(57,135,229,.24); --war:rgba(217,89,38,.22);
+    --p-a:#2fc2ba; --p-b:#a08cf2; --p-c:#7aa5f2; --p-d:#f2a93a; --p-e:#a0a8bc;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1424; --panel:#161d33; --panel-2:#1d2642; --ink:#e8ebf5; --ink-2:#b9c0d4; --muted:#8a92aa; --hair:#2a3456;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --base:#4b577a;
+  --band:rgba(57,135,229,.22); --hold:rgba(57,135,229,.24); --war:rgba(217,89,38,.22);
+  --p-a:#2fc2ba; --p-b:#a08cf2; --p-c:#7aa5f2; --p-d:#f2a93a; --p-e:#a0a8bc;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Vazirmatn',Tahoma,sans-serif;font-size:16px;line-height:2;
+  -webkit-font-smoothing:antialiased}
+bdi,.ltr{direction:ltr;unicode-bidi:isolate}
+.nw{white-space:nowrap}
+a{color:var(--s1)}
+code{font-family:'Cascadia Code',Consolas,monospace;font-size:.84em;background:var(--panel);border:1px solid var(--hair);
+  padding:0 .35em;border-radius:5px;direction:ltr;unicode-bidi:isolate;color:var(--ink)}
+.part-a{--accent:var(--p-a)} .part-b{--accent:var(--p-b)} .part-c{--accent:var(--p-c)} .part-d{--accent:var(--p-d)} .part-e{--accent:var(--p-e)}
+
+/* ---------- hero */
+.hero{border-bottom:1px solid var(--hair);background:var(--panel)}
+.ribbon{display:flex;height:6px}
+.ribbon i{flex:1} .ribbon i:nth-child(1){background:var(--p-a)} .ribbon i:nth-child(2){background:var(--p-b)}
+.ribbon i:nth-child(3){background:var(--p-c)} .ribbon i:nth-child(4){background:var(--p-d)} .ribbon i:nth-child(5){background:var(--p-e)}
+.hero-in{max-width:1120px;margin:0 auto;padding:44px 28px 28px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:1rem;color:var(--muted);font-size:.86rem}
+.theme-btn{font:inherit;font-size:.82rem;color:var(--ink-2);background:var(--bg);border:1px solid var(--hair);border-radius:999px;
+  padding:.15rem .8rem;cursor:pointer;white-space:nowrap}
+.theme-btn:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+h1{font-size:clamp(1.9rem,4.2vw,3rem);line-height:1.35;font-weight:850;margin:.9rem 0 .6rem;letter-spacing:-.01em;max-width:30ch}
+.lede{font-size:1.12rem;color:var(--ink-2);max-width:62ch;margin:0 0 1.4rem}
+.lede strong{color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:1.2rem 0 .4rem;border-top:1px solid var(--hair)}
+.figs div{padding:.9rem 1rem .2rem;border-inline-start:1px solid var(--hair)}
+.figs div:first-child{border-inline-start:0;padding-inline-start:0}
+.figs b{display:block;font-size:1.75rem;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;text-align:right}
+.figs span{font-size:.84rem;color:var(--muted);line-height:1.6;display:block}
+.figs .f1 b{color:var(--s1)} .figs .f2 b{color:var(--p-a)} .figs .f3 b{color:var(--p-c)} .figs .f4 b{color:var(--p-d)}
+.hero-chart{margin-top:1.4rem;background:var(--bg);border:1px solid var(--hair);border-radius:14px;padding:16px 16px 6px}
+.hero-chart figcaption{border:0;margin:0;padding:.2rem .3rem .6rem}
+
+/* ---------- layout */
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px 80px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px}
+nav.toc{position:sticky;top:20px;align-self:start;padding-top:44px;font-size:.88rem;line-height:1.7}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc .p{margin:1rem 0 .3rem;font-weight:800;color:var(--accent);font-size:.8rem;display:flex;align-items:center;gap:.45rem}
+nav.toc .p::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--accent)}
+nav.toc a{display:block;color:var(--ink-2);text-decoration:none;padding:.12rem .7rem;border-inline-start:2px solid var(--hair)}
+nav.toc a:hover{color:var(--ink);border-color:var(--accent)}
+main{min-width:0;max-width:780px}
+
+/* ---------- parts and sections */
+.part{margin:4rem 0 0;padding:.8rem 1.1rem;border-radius:12px;background:color-mix(in srgb,var(--accent) 11%,var(--bg));
+  border:1px solid color-mix(in srgb,var(--accent) 30%,var(--bg));display:flex;gap:1rem;align-items:baseline}
+.part b{color:var(--accent);font-size:.9rem;white-space:nowrap}
+.part span{font-size:1.25rem;font-weight:800}
+.part small{display:block;color:var(--ink-2);font-size:.9rem;font-weight:400;line-height:1.7}
+section{scroll-margin-top:16px}
+h2{font-size:1.55rem;line-height:1.45;margin:3rem 0 .4rem;display:flex;gap:.75rem;align-items:center}
+h2 .n{flex:none;display:inline-grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:10px;background:var(--accent);
+  color:#fff;font-size:1rem;font-weight:800}
+h3{font-size:1.1rem;margin:2rem 0 .3rem;color:var(--ink)}
+h3::before{content:"";display:inline-block;width:.55rem;height:.55rem;border-radius:2px;background:var(--accent);margin-inline-end:.5rem;vertical-align:.12em}
+p{margin:.35rem 0 1rem;color:var(--ink-2)}
+p strong,li strong{color:var(--ink)}
+ul,ol.list{color:var(--ink-2);padding-inline-start:1.3rem;margin:.3rem 0 1.1rem}
+li{margin:.25rem 0}
+.takeaway{font-size:1.05rem;color:var(--ink);margin:.2rem 0 1.2rem}
+.key{border-inline-start:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg));padding:.75rem 1.05rem;
+  border-radius:0 10px 10px 0;margin:1.2rem 0 1.4rem;color:var(--ink)}
+.key p{color:var(--ink);margin:.15rem 0}
+.eq{direction:ltr;text-align:center;font-family:'Cambria Math','Times New Roman',serif;font-size:1.15rem;margin:1rem 0;color:var(--ink);
+  background:var(--panel);border-radius:10px;padding:.6rem .8rem;overflow-x:auto}
+.cite{font-size:.75em;white-space:nowrap;vertical-align:.1em}
+.cite a{color:var(--accent);text-decoration:none;font-weight:700}
+
+/* ---------- figures and tables */
+figure{margin:1.3rem 0 1.8rem;break-inside:avoid}
+figure .ttl{font-weight:800;font-size:.98rem;margin:0 0 .45rem;color:var(--ink)}
+figcaption{font-size:.86rem;color:var(--muted);line-height:1.8;margin-top:.35rem;padding-top:.45rem;border-top:1px solid var(--hair)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem;align-items:start}
+table{width:100%;border-collapse:collapse;margin:.6rem 0 1.4rem;font-size:.9rem;line-height:1.7}
+th,td{padding:.45rem .55rem;text-align:right;border-bottom:1px solid var(--hair);vertical-align:top}
+thead th{font-size:.8rem;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--ink-2)}
+td.n,th.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{background:color-mix(in srgb,var(--s1) 9%,var(--bg));font-weight:700}
+.sw{display:inline-block;width:.7rem;height:.7rem;border-radius:3px;margin-inline-end:.45rem;vertical-align:.02em;background:var(--base)}
+.sw.s1{background:var(--s1)} .sw.s2{background:var(--s2)} .sw.s3{background:var(--s3)} .sw.s4{background:var(--s4)} .sw.s5{background:var(--s5)}
+.sw.soft{opacity:.45}
+.ok{color:var(--s3);font-weight:800}
+.pill{display:inline-block;font-size:.76rem;padding:0 .5rem;border-radius:999px;background:var(--panel-2);color:var(--ink-2);white-space:nowrap}
+.pill.yes{background:color-mix(in srgb,var(--s3) 18%,var(--bg));color:var(--ink)}
+.pill.no{background:color-mix(in srgb,var(--s2) 16%,var(--bg));color:var(--ink)}
+.bar{display:inline-block;height:.55rem;border-radius:3px;background:var(--accent);vertical-align:.05em;margin-inline-start:.4rem}
+pre.cmd{direction:ltr;text-align:left;background:#121a30;color:#e8ebf5;padding:.9rem 1.1rem;border-radius:10px;
+  font-family:'Cascadia Code',Consolas,monospace;font-size:.82rem;line-height:1.75;white-space:pre-wrap;overflow-x:auto}
+ol.refs{direction:ltr;text-align:left;font-size:.8rem;line-height:1.65;color:var(--ink-2);padding-inline-start:2.2rem}
+ol.refs li{margin:.3rem 0;break-inside:avoid}
+ol.refs a{color:var(--s1);word-break:break-all;text-decoration:none}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--hair);color:var(--muted);font-size:.84rem}
+
+/* ---------- charts (classes set by reporting/svg.py) */
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-family:inherit;fill:var(--ink-2);font-size:11px}
+.chart .fa{direction:rtl;unicode-bidi:embed}
+.chart .tick{fill:var(--muted);font-size:10.5px}
+.chart .tick.sub{font-size:9.5px}
+.chart .tick.strong{fill:var(--ink);font-weight:800}
+.chart .legend{fill:var(--ink-2);font-size:11.5px}
+.chart .cat{fill:var(--ink);font-size:12px}
+.chart .val{fill:var(--ink);font-size:11.5px;font-weight:700}
+.chart .val.small{font-size:9.5px;font-weight:600;fill:var(--ink-2)}
+.chart .grid{stroke:var(--hair);stroke-width:1}
+.chart .grid.zero{stroke:var(--muted)}
+.chart rect.s1,.chart circle.s1{fill:var(--s1)} .chart rect.s2,.chart circle.s2{fill:var(--s2)}
+.chart rect.s3,.chart circle.s3{fill:var(--s3)} .chart rect.s4,.chart circle.s4{fill:var(--s4)}
+.chart rect.s5,.chart circle.s5{fill:var(--s5)} .chart rect.base{fill:var(--base)} .chart rect.band{fill:var(--band)}
+.chart .soft{opacity:.42}
+.chart .ln{fill:none;stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
+.chart .ln.s1{stroke:var(--s1)} .chart .ln.s2{stroke:var(--s2)} .chart .ln.s3{stroke:var(--s3)} .chart .ln.s4{stroke:var(--s4)}
+.chart .ln.s5{stroke:var(--s5)} .chart .ln.base{stroke:var(--base);stroke-width:1.1} .chart .ln.dashed{stroke-dasharray:5 4}
+.chart .ln.whisker-key,.chart .whisker{stroke:var(--ink-2);stroke-width:1.3}
+.chart .dot{stroke:var(--bg);stroke-width:1.5}
+.chart .dot.ink,.chart circle.ink{fill:var(--ink)}
+.chart polygon.band{fill:var(--band)}
+.chart .shade{fill:var(--panel-2);opacity:.9}
+.chart .shade-cap{fill:var(--muted);font-size:9.5px}
+.chart .mark{fill:var(--p-d)}
+.chart .fold{stroke-width:1.2}
+.chart .fold.tuning{fill:var(--panel);stroke:var(--hair)}
+.chart .fold.holdout{fill:var(--hold);stroke:var(--s1)}
+.chart .fold.war{fill:var(--war);stroke:var(--s2);stroke-dasharray:4 3}
+.chart .fold-t{fill:var(--ink);font-size:11.5px;font-weight:700}
+.chart .fold-t.sub{font-size:10px;font-weight:400;fill:var(--ink-2)}
+.chart g:hover rect,.chart g:hover circle{filter:brightness(1.08)}
+
+/* ---------- responsive and print */
+@media (max-width:1100px){.wrap{grid-template-columns:1fr;gap:0} nav.toc{position:static;padding-top:24px;columns:2;column-gap:2rem} main{max-width:none}}
+@media (max-width:640px){
+  .hero-in,.wrap{padding-left:16px;padding-right:16px}
+  .figs{grid-template-columns:1fr 1fr} .figs div:nth-child(3){border-inline-start:0;padding-inline-start:0}
+  .two{grid-template-columns:1fr} nav.toc{columns:1} body{font-size:15px}
+  .part{flex-direction:column;gap:.2rem} table{font-size:.82rem} th,td{padding:.4rem .35rem}
+  .tbl-scroll{overflow-x:auto}
+  figure{overflow-x:auto} figure .chart{min-width:600px} .hero-chart{padding:10px 8px 4px}
+}
+@page{size:A4;margin:13mm 12mm}
+@media print{
+  :root,:root[data-theme="dark"]{--bg:#fff;--panel:#f4f6fb;--panel-2:#e9edf6;--ink:#16203a;--ink-2:#465069;--muted:#7a8299;--hair:#e1e5ee;
+    --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--base:#bcc4d6;--band:rgba(42,120,214,.15);
+    --p-a:#0b8783;--p-b:#6a4cc9;--p-c:#2457b8;--p-d:#c06f00;--p-e:#5b6478;color-scheme:light}
+  body{font-size:12.5px;line-height:1.9} h1{max-width:none} .theme-btn,nav.toc{display:none} .wrap{display:block;padding:0} .hero-in{padding:10px 0 18px}
+  .hero{background:none} h2,h3,.part{break-after:avoid} figure,tr,.key{break-inside:avoid} thead{display:table-header-group}
+  .part{margin-top:2rem} a{text-decoration:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="ribbon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="hero-in">
+    <div class="topline">
+      <span>گزارش فنی · تیم Pricing &amp; Data Science جاباما · تهیه‌شده در {{ generated }}</span>
+      <button class="theme-btn" type="button" id="theme" aria-label="تغییر تم">تم: خودکار</button>
+    </div>
+    <h1>تقاضای آذر ۱۴۰۴، شب به شب، برای {{ k.n_cities | fa }} شهر</h1>
+    <p class="lede">در ۳۰ آبان، برای هر شب آذر بخشی از جست‌وجوها <strong>از قبل ثبت شده است</strong>. این گزارش فقط بخش باقی‌مانده را پیش‌بینی می‌کند،
+      روشش را روی دوازده ماه گذشته دقیقاً در همین موقعیت می‌آزماید و نتیجه را با عدد و بازه‌ی اطمینان می‌گوید.</p>
+    <div class="figs">
+      <div class="f1"><b>{{ k.forecast_total | big_fa }}</b><span>جست‌وجوی پیش‌بینی‌شده برای کل آذر ۱۴۰۴</span></div>
+      <div class="f2"><b>{{ k.yoy | signed_pct | fa }}</b><span>نسبت به آذر ۱۴۰۳ ({{ k.azar_1403_total | big_fa }})</span></div>
+      <div class="f3"><b>{{ k.wape_holdout | pct_fa }}</b><span>WAPE روی سه ماهی که در هیچ تصمیمی دیده نشدند</span></div>
+      <div class="f4"><b>{{ k.improvement_vs_best_baseline | pct_fa(0) }}</b><span>خطای کمتر از بهترین روش کلاسیک (pickup ضربی)</span></div>
+    </div>
+    <figure class="hero-chart">
+      {{ charts.hero }}
+      <figcaption>هر ستون یک شب آذر ۱۴۰۴ است. خاکستری: جست‌وجوهایی که تا ۳۰ آبان ثبت شده بود ({{ k.observed_share | pct_fa(0) }} کل ماه)؛ آبی: آنچه مدل می‌گوید هنوز می‌آید؛ خط عمودی: بازه‌ی ۸۰ درصدی؛ نقطه: همان روز هفته در آذر ۱۴۰۳. پنجشنبه‌ها پررنگ‌اند و تعطیلی رسمی (۳ آذر) نقطه‌ی نارنجی زیر روز دارد. اول ماه تقریباً معلوم است و عدم‌قطعیت در اواخر ماه جمع می‌شود.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="فهرست">
+  <ol>
+    <li class="part-e"><div class="p">خلاصه</div><a href="#summary">در یک صفحه</a></li>
+    <li class="part-a"><div class="p">مسئله و داده</div><a href="#problem">۱. نیمی از جواب معلوم است</a><a href="#data">۲. داده و کیفیت آن</a><a href="#eda">۳. داده چه می‌گوید</a></li>
+    <li class="part-b"><div class="p">روش</div><a href="#cube">۴. مکعب جست‌وجو و نگاه as-of</a><a href="#features">۵. ویژگی‌ها</a><a href="#model">۶. هدف، زیان و مدل</a><a href="#leakage">۷. نشت داده</a></li>
+    <li class="part-c"><div class="p">ارزیابی</div><a href="#backtest">۸. آزمون روی گذشته</a><a href="#business">۹. از دید قیمت‌گذاری</a><a href="#tried">۱۰. آنچه امتحان شد</a></li>
+    <li class="part-d"><div class="p">پیش‌بینی</div><a href="#forecast">۱۱. آذر ۱۴۰۴</a><a href="#limits">۱۲. محدودیت‌ها و قدم بعد</a></li>
+    <li class="part-e"><div class="p">پیوست</div><a href="#run">۱۳. بازتولید</a><a href="#refs">۱۴. منابع</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================================================================== summary -->
+<section id="summary" class="part-e">
+  <h2><span class="n">◆</span>در یک صفحه</h2>
+  <ul>
+    <li><strong>قاب مسئله.</strong> تقاضای هر (شهر، شب ورود) جمع دو بخش است: <bdi>O</bdi>، آنچه تا ۳۰ آبان ثبت شده و در <code>evaluation.csv</code> هست، و <bdi>R</bdi>، آنچه هنوز نیامده. فقط R پیش‌بینی می‌شود؛ همان nowcasting یا pickup در revenue management.</li>
+    <li><strong>مدل.</strong> میانگین دو LightGBM سراسری (زیان L1 و Tweedie) روی صدها «عکس» از گذشته که هر کدام فقط داده‌ی تا همان روز را می‌بینند. هدف <bdi>R / base</bdi> با وزن <bdi>base</bdi> است تا زیان آموزش دقیقاً صورت کسر WAPE باشد. یک ضریب کالیبراسیون (<bdi>k = {{ calibration.factor }}</bdi>) کم‌برآوردی منظم را درست می‌کند.</li>
+    <li><strong>ارزیابی.</strong> دوازده ماه گذشته هر کدام دقیقاً مثل ۳۰ آبان بازسازی شدند. همه‌ی تصمیم‌ها روی {{ n_tuning | fa }} ماه گرفته شد و {{ n_holdout | fa }} ماه (آذر ۱۴۰۳، مهر و آبان ۱۴۰۴) تا آخر دست‌نخورده ماند. خطا روی آن‌ها {{ k.wape_holdout | pct_fa }} است، با bias {{ k.bias_holdout | signed_pct(1) | fa }}.</li>
+    <li><strong>نتیجه.</strong> آذر ۱۴۰۴ حدود {{ k.forecast_total | big_fa }} جست‌وجو، {{ k.yoy | signed_pct | fa }} نسبت به پارسال؛ بازه‌ی ۸۰ درصدی هر شهر و شب از خطاهای واقعی backtest ساخته شده و پوشش آن روی ماه‌های دست‌نخورده حدود ۸۰٪ است.</li>
+    <li><strong>درستی.</strong> هیچ ویژگی‌ای نمی‌تواند داده‌ی بعد از روزِ پیش‌بینی را بخواند (یک کلاس آن را با خطا رد می‌کند) و یک تست ثابت می‌کند داده‌ی آینده هیچ ویژگی‌ای را تغییر نمی‌دهد.</li>
+    <li><strong>خروجی.</strong> در سطح شهر، بدون خوشه‌بندی: <bdi>cluster_code = city_code</bdi>، {{ (k.n_cities * k.n_days) | fa }} سطر.</li>
+  </ul>
+</section>
+
+<!-- ================================================================== part A -->
+<div class="part part-a"><b>بخش اول</b><div><span>مسئله و داده</span><small>چه چیزی پیش‌بینی می‌شود، داده چقدر قابل اعتماد است و چه الگوهایی دارد.</small></div></div>
+
+<section id="problem" class="part-a">
+  <h2><span class="n">۱</span>نیمی از جواب از قبل معلوم است</h2>
+  <p class="takeaway">این مسئله «پیش‌بینی یک سری زمانی» نیست؛ «تکمیل عددی است که بخشی از آن را داریم».</p>
+  <p>هر جست‌وجو روزها قبل از شب ورودش ثبت می‌شود (lead بین ۰ تا ۵۹ روز). اگر در روز <bdi>τ</bdi> (اینجا ۳۰ آبان) بایستیم، برای شب <bdi>t</bdi> با افق <bdi>h = t − τ</bdi>:</p>
+  <div class="eq">y(c,t) = O(c,t,τ) + R(c,t,τ),&nbsp;&nbsp;&nbsp; O = Σ<sub>L ≥ h</sub> s(c,t,L),&nbsp;&nbsp;&nbsp; R = Σ<sub>L &lt; h</sub> s(c,t,L)</div>
+  <p>برای ۱ آذر حدود {{ facts.h1 | pct_fa(0) }} تقاضا تا ۳۰ آبان ثبت شده و برای ۳۰ آذر فقط {{ facts.h30 | pct_fa(0) }}. پس اوایل ماه تقریباً معلوم است و کار اصلی پیش‌بینی اواخر ماه است. همین ساختار در هتل‌داری با نام pickup و منحنی رزرو {{ cite("weatherford2003", "talluri2004", "pereira2016") }}، در بیمه با نام chain-ladder {{ cite("mack1993") }} و در اپیدمیولوژی با نام nowcasting تأخیر گزارش {{ cite("hohle2014") }} شناخته‌شده است؛ روش‌های پایه‌ی این گزارش از همین ادبیات آمده‌اند. جست‌وجو در ادبیات گردشگری شاخص پیشروی تقاضاست {{ cite("choi2012", "pan2012") }}؛ اینجا خود جست‌وجو هدف است.</p>
+  <figure>
+    <div class="ttl">چند درصد تقاضای هر شب، h روز قبل از آن ثبت شده است؟</div>
+    {{ charts.completion }}
+    <figcaption>میانه‌ی همه‌ی ماه‌ها (آبی)، دامنه‌ی دهک ۱۰ تا ۹۰ ماه‌ها (سایه) و آذر ۱۴۰۳ (نارنجی). این منحنی پایدار است، و همین دلیل قوت روش pickup ضربی و پایه‌ی مدل اصلی است.</figcaption>
+  </figure>
+  <div class="key"><p><strong>قید دامنه:</strong> پیش‌بینی هیچ‌وقت کمتر از O نیست (<bdi>ŷ ≥ O</bdi>). این قید در کلاس پایه‌ی همه‌ی مدل‌ها یک بار اعمال می‌شود.</p></div>
+</section>
+
+<section id="data" class="part-a">
+  <h2><span class="n">۲</span>داده و کیفیت آن</h2>
+  <p class="takeaway">داده تمیز است؛ چند ناهنجاری واقعی پیدا شد و هیچ‌کدام مدل را خراب نمی‌کند.</p>
+  <p>سه فایل: لاگ جست‌وجو تا ۳۰ آبان، جست‌وجوهای ثبت‌شده‌ی آذر تا همان روز، و مشخصات {{ k.n_cities | fa }} شهر. پیش از هر اجرا این فرض‌ها چک می‌شوند و اگر یکی غلط باشد اجرا متوقف می‌شود:</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th></th><th>بررسی</th><th>نتیجه</th></tr></thead>
+    <tbody>{% for r in validation_rows %}<tr><td class="ok">{{ r[0] }}</td><td><bdi>{{ r[1] }}</bdi></td><td class="n">{{ r[2] }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p>مهم‌ترین نتیجه: <strong>هیچ جست‌وجویی بعد از شب ورود ثبت نشده</strong>، پس هر شبی که گذشته کامل است و برچسب آموزشی قطعی دارد؛ و دو فایل جست‌وجو هیچ هم‌پوشانی ندارند.</p>
+  <h3>فراتر از چک‌ها</h3>
+  <ul>
+    <li><strong>قطع lead در ۵۹ روز.</strong> ادامه‌ی هندسی منحنی نشان می‌دهد حدود {{ quality.lead_truncation.value | replace("≈ ", "") | fa }} جست‌وجوها بیرون مانده‌اند. چون تعریف در تاریخچه، <code>evaluation.csv</code> و ارزیابی یکی است، اثری روی مدل ندارد.</li>
+    <li><strong>جهش‌ها.</strong> {{ quality.bot_spikes.value | fa }} جهش یک‌شهره شبیه ربات (مثلاً یک روز تهران با هشت برابر روز معمول) و {{ quality.event_spikes.value | fa }} جهش هم‌زمان در چند شهر که تقاضای واقعی موج خروج جنگ خرداد ۱۴۰۴ است. پاک کردن جهش‌های ربات مدل را بهتر نکرد، پس داده‌ی خام به کار رفت.</li>
+    <li><strong>افت‌های سراسری.</strong> {{ quality.platform_drops.value | fa }} روز، از جمله شب‌های یلدا، آغاز جنگ و ۱۵ شهریور ۱۴۰۴ که شبیه قطعی لاگ است.</li>
+    <li><strong>جغرافیا.</strong> استان و شهرستان هر شهر با «نقطه در چندضلعی» روی مرزهای geoBoundaries {{ cite("runfola2020") }} تعیین شد. {{ (geo_total - geo_flagged) | fa }} شهر از {{ geo_total | fa }} با کد استانشان می‌خوانند و {{ geo_flagged | fa }} شهر نه، که روی هم {{ geo_flagged_share | pct_fa(2) }} حجم‌اند؛ کد داده برایشان نگه داشته شد.</li>
+    <li><strong>تقویم.</strong> تعطیلات رسمی از تقویم رسمی ایران {{ cite("holidays") }}. تنها تعطیل رسمی آذر ۱۴۰۴ دوشنبه ۳ آذر است که با جمعه‌ی ۳۰ آبان آخر هفته‌ی چهارروزه می‌سازد.</li>
+  </ul>
+</section>
+
+<section id="eda" class="part-a">
+  <h2><span class="n">۳</span>داده چه می‌گوید</h2>
+  <p class="takeaway">چهار الگو همه‌ی طراحی را شکل داد: جست‌وجوی دقیقه‌ی نودی، فصل شدید، اثر پنجشنبه و تمرکز حجم.</p>
+  <figure>
+      <div class="ttl">بیشتر جست‌وجوها نزدیک شب ورود می‌آیند</div>
+      {{ charts.lead }}
+      <figcaption>سهم تجمعی جست‌وجوها بر حسب فاصله تا شب ورود، در ۳۶۵ روز اخیر: {{ facts.lead7 | pct_fa(0) }} در هفت روز آخر.</figcaption>
+  </figure>
+  <figure>
+      <div class="ttl">پنجشنبه‌ها</div>
+      {{ charts.weekday }}
+      <figcaption>تقاضای ورود هر روز هفته نسبت به میانگین؛ پنجشنبه حدود {{ facts.thu | fa }} برابر است.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">فصل‌ها: اوج نوروز و آخر تابستان، آذر آرام</div>
+    {{ charts.season }}
+    <figcaption>تقاضای ملی هر شب ورود (خاکستری) و میانگین هفت‌روزه (آبی). جهش خرداد ۱۴۰۴ موج خروج جنگ است.</figcaption>
+  </figure>
+  <figure>
+      <div class="ttl">تمرکز حجم</div>
+      {{ charts.concentration }}
+      <figcaption>ده شهر اول {{ concentration.top10 | pct_fa(0) }} و پنجاه شهر اول {{ concentration.top50 | pct_fa(0) }} کل جست‌وجوها هستند؛ پس WAPE عملاً نمره‌ی چند ده شهر است.</figcaption>
+  </figure>
+  <h3>صفرها</h3>
+      <p>{{ sparsity.zero_cells | pct_fa(0) }} سلول‌های (شهر، شب) صفرند، ولی تقریباً همه مال شهرهای کوچک‌اند. نسبت به پواسون صفر اضافه داریم، اما دوجمله‌ای منفی با همان میانگین و واریانس آن را توضیح می‌دهد: شمارش‌ها پرنوسان‌اند، نه zero-inflated. پس مدل جدایی برای صفر لازم نیست؛ زیان Tweedie صفر و پراکندگی را خودش دارد.</p>
+</section>
+
+<!-- ================================================================== part B -->
+<div class="part part-b"><b>بخش دوم</b><div><span>روش</span><small>داده چطور نگه داشته می‌شود، مدل چه می‌بیند، چه چیزی یاد می‌گیرد و چرا آینده را نمی‌بیند.</small></div></div>
+
+<section id="cube" class="part-b">
+  <h2><span class="n">۴</span>مکعب جست‌وجو و نگاه as-of</h2>
+  <p class="takeaway">داده یک بار در یک آرایه‌ی سه‌بعدی ریخته می‌شود؛ بعد هر ویژگی یک lookup است و هیچ ویژگی‌ای نمی‌تواند آینده را ببیند.</p>
+  <table>
+    <thead><tr><th>سازوکار</th><th>کارش</th><th>با چه ساخته شده</th></tr></thead>
+    <tbody>
+      <tr><td><strong>SearchCube</strong></td><td>همه‌ی داده در آرایه‌ی <bdi>counts[city, checkin, lead]</bdi> به شکل <bdi class="nw">321 × 782 × 60</bdi>؛ خانه‌ی بدون ردیف صفر است</td><td>Polars فایل‌ها را با نوع صریح می‌خواند؛ <code>np.add.at</code> ردیف‌ها را در یک گام می‌ریزد</td></tr>
+      <tr><td><strong>Tail sum</strong></td><td><bdi>tail[c,t,ℓ] = Σ<sub>L ≥ ℓ</sub> counts[c,t,L]</bdi>؛ آنچه تا origin ثبت شده <bdi>tail[c,t,h]</bdi>، هفت روز اخیر <bdi>tail[h] − tail[h+7]</bdi>، تقاضای نهایی <bdi>tail[0]</bdi></td><td>یک <code>cumsum</code> وارونه روی محور lead، یک بار؛ بعد lookup برداری برای همه‌ی شهرها و افق‌ها</td></tr>
+      <tr><td><strong>AsOfView</strong></td><td>جلوی دیدن آینده را می‌گیرد: خانه‌ی <bdi>(t, ℓ)</bdi> فقط وقتی دیده می‌شود که <bdi>ℓ ≥ t − o</bdi></td><td>هر خواندن این شرط را چک می‌کند و در غیر این صورت <bdi>LeakageError</bdi> می‌دهد</td></tr>
+    </tbody>
+  </table>
+  {% if bench %}<p><strong>چقدر می‌ارزد.</strong> سه کمیت پایه (O، هفت روز اخیر و صورت منحنی تکمیل) برای {{ bench.origins_timed | fa }} روزِ ایستادن از دو راه حساب و برابری‌شان چک شد {{ cite("harris2020", "polars") }}: فیلتر و group-by مستقیم با Polars {{ bench.direct_ms_per_origin | fa }} میلی‌ثانیه برای هر روز، lookup روی مکعب {{ bench.cube_ms_per_origin | round(1) | fa }} میلی‌ثانیه، یعنی حدود <strong>{{ bench.speedup | fa }} برابر سریع‌تر</strong>. کل جدول آموزش ({{ bench.snapshot_features | fa }} ویژگی برای {{ bench.snapshot_origins | fa }} روز، {{ "{:,}".format(stats.rows) | fa }} سطر) در {{ bench.snapshot_seconds | fa }} ثانیه ساخته می‌شود؛ ساخت ویژگی در زمان اجرا تقریباً دیده نمی‌شود.</p>{% endif %}
+  <div class="key"><p>سود بزرگ‌تر از سرعت: کد ویژگی‌ها خود داده را نمی‌گیرد، فقط همین پنجره را. پس نشت زمانی، رایج‌ترین خطای مدل‌های پیش‌بینی {{ cite("kaufman2012", "kapoor2023") }}، با طراحی غیرممکن است، نه با دقت.</p></div>
+</section>
+
+<section id="features" class="part-b">
+  <h2><span class="n">۵</span>ویژگی‌ها</h2>
+  <p class="takeaway">{{ stats.features | fa }} ویژگی در هشت گروه؛ همه نسبت به اندازه‌ی شهر، تا یک مدل برای تهران و یک روستا کار کند.</p>
+  <p>برای هر روزِ ایستادن در گذشته (هر {{ stats.stride | fa }} روز، به‌علاوه‌ی آخر هر ماه) و هر افق ۱ تا ۳۱، یک سطر ساخته می‌شود: {{ "{:,}".format(stats.rows) | fa }} سطر از {{ stats.origins | fa }} روز.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>گروه</th><th>نمونه</th><th>چرا</th></tr></thead>
+    <tbody>
+      <tr><td>ثبت‌شده</td><td><bdi>obs, obs1/3/7, obs_prev7, accel</bdi></td><td>قوی‌ترین سیگنال افق کوتاه و سرعت رسیدن جست‌وجو</td></tr>
+      <tr><td>منحنی تکمیل</td><td><bdi>curve_f, pickup_rem</bdi></td><td>سهم معمولِ دیده‌شده در افق h، با shrinkage شهر به استان به کشور، وقتی تاریخچه‌ی محلی کم است {{ cite("airbnb_geo") }}</td></tr>
+      <tr><td>pickup جمعی</td><td><bdi>add_rem, lvl_dow</bdi></td><td>R واقعی چهار شب هم‌روزِ اخیر در همان افق</td></tr>
+      <tr><td>سطح و روند</td><td><bdi>lvl7, trend_28_56, zero_share28</bdi></td><td>اندازه، جهت و پراکندگی اخیر شهر</td></tr>
+      <tr><td>فصل و پارسال</td><td><bdi>season_ratio, obs_ly, growth_city</bdi></td><td>شکل فصلی پارسال روی سطح امسال</td></tr>
+      <tr><td>بازار</td><td><bdi>nat_obs_rel, prov_obs_rel</bdi></td><td>رویدادی که همه‌ی شهرها با هم می‌بینند</td></tr>
+      <tr><td>تقویم</td><td><bdi>dow, is_holiday, is_bridge, days_to_holiday</bdi></td><td>تنها چیزی که برای آینده هم از قبل معلوم است</td></tr>
+      <tr><td>شهر</td><td><bdi>province, city_id, lat, lon</bdi></td><td>تصحیح مخصوص هر شهر</td></tr>
+    </tbody>
+  </table></div>
+  <p>شناسه‌ی شهر و استان برای LightGBM {{ cite("ke2017") }} دسته‌ای‌اند: هر تقسیم یک مجموعه از شهرها را جدا می‌کند {{ cite("fisher1958", "lgbm_categorical") }} و شهری که مدل ندیده به شاخه‌ی «بقیه» می‌رود. target encoding عمداً به کار نرفت، چون اگر روی کل تاریخچه حساب شود آینده را به سطرهای گذشته نشت می‌دهد {{ cite("prokhorenkova2018") }}؛ معادل as-of آن همان سطح‌ها و نسبت‌های فصلی است.</p>
+</section>
+
+<section id="model" class="part-b">
+  <h2><span class="n">۶</span>هدف، زیان و مدل</h2>
+  <p class="takeaway">مدل «سهم باقی‌مانده از یک روز معمول» را یاد می‌گیرد و با وزنی آموزش می‌بیند که زیانش دقیقاً صورت کسر WAPE شود.</p>
+  <h3>نرمال‌سازی هدف</h3>
+  <p>برای هر سطر، <bdi>base</bdi> اندازه‌ی یک روز معمولِ شهر است: میانگین تقاضای نهایی ۲۸ شب کاملِ تا همان روز، به‌اضافه‌ی یک. فقط از گذشته می‌آید و برای هر روز از نو حساب می‌شود. هدف و وزن از آن ساخته می‌شوند:</p>
+  <div class="eq">r = R / base,&nbsp;&nbsp; w = base &nbsp;&nbsp;⟹&nbsp;&nbsp; Σ w·|r − r̂| = Σ |R − R̂| = Σ |y − ŷ|</div>
+  <ul>
+    <li><strong>زیان همان صورت WAPE است.</strong> چون <bdi>ŷ = O + R̂</bdi> و O معلوم است، خطای وزن‌دار L1 همان خطای مطلق بر حسب جست‌وجوست و مخرج WAPE ثابت است {{ cite("hyndman2006", "hyndman2025") }}. بهینه‌ی زیان قدرمطلق میانه‌ی شرطی است {{ cite("gneiting2011") }}، که به جهش‌های استثنایی حساس نیست.</li>
+    <li><strong>تقسیم، معنای برگ را عوض می‌کند، نه زیان را.</strong> با هدف خام، برگی که «۳٬۰۰۰ جست‌وجو» می‌گوید برای روستا بی‌معناست؛ با r هر برگ «چند برابر یک روز معمول» است و برای همه‌ی شهرها کار می‌کند. همین، مدل سراسری را ممکن می‌کند {{ cite("montero2021") }}.</li>
+    <li><strong>وزن، جلوی تحریف را می‌گیرد.</strong> بدون وزن، خطای نسبی یک روستا هم‌وزن تهران شمرده می‌شد.</li>
+  </ul>
+  <p>آزمایش E13 هر کدام را جدا برداشت: در ماه‌های عادی هر دو نسخه کمی بدتر بودند (۱۶٫۶ و ۱۶٫۷ در برابر ۱۶٫۱٪)، ولی در حد نوسان seed؛ پس شاهد تجربی متوسط است و مدل عوض نشد.</p>
+  <h3>دو مدل، یک میانگین</h3>
+  <p>مدل اول با زیان L1 میانه را تخمین می‌زند. مدل دوم همان r و w را با زیان Tweedie (<bdi>p = 1.3</bdi>) و log-link می‌گیرد {{ cite("jorgensen1987", "zhou2022") }}، که ساختار ضربی pickup، یعنی <bdi class="nw">y ≈ O / F(h)</bdi>، را طبیعی‌تر مدل می‌کند؛ زیانش بر حسب جست‌وجو <bdi>Σ base<sup>0.3</sup>·d(R, R̂)</bdi> است. میانگین ساده‌ی این دو در ماه‌های عادی بهترین شد و وزنش عمداً تنظیم نشد.</p>
+  <div class="eq">R̂ = base · ½ (r̂<sub>L1</sub> + r̂<sub>Tweedie</sub>),&nbsp;&nbsp;&nbsp; ŷ = O + k · R̂,&nbsp;&nbsp;&nbsp; k = {{ calibration.factor }}</div>
+  <p><strong>کالیبراسیون.</strong> برای هر ماه tuning، ضریبی که WAPE را کمینه می‌کند پیدا شد و میانه‌ی آن‌ها ({{ calibration.factor | fa }}) به کار رفت؛ میانه به ماه‌های شوک حساس نیست و ماه‌های hold-out در آن نقشی ندارند.</p>
+  <p><strong>جنگ خرداد ۱۴۰۴.</strong> سطرهایی که روز یا شب ورودشان در بازه‌ی جنگ است از آموزش کنار گذاشته شدند (دانسته‌ای که پیش از cutoff معلوم بود) و خطای ماه تیر از حدود ۶۲٪ به ۳۴٪ رسید.</p>
+  <p><strong>بازه‌ی ۸۰ درصدی.</strong> چون پیش‌بینی‌های backtest همه out-of-sample‌اند، صدک‌های ۱۰ و ۹۰ خطای نسبی آن‌ها به تفکیک افق و اندازه‌ی شهر بازه را می‌سازند (Mondrian conformal {{ cite("vovk2005", "lei2018") }}). مدل‌های صدک LightGBM فقط ۵۸ تا ۶۳٪ پوشش داشتند و کنار رفتند.</p>
+  <p><strong>چرا شبکه‌ی عصبی نه.</strong> ۳۲۱ سری با حدود دو سال تاریخچه کوچک است؛ در مسابقات مشابه درخت‌های سراسری با ویژگی‌های درست برنده بودند {{ cite("makridakis2022", "bojer2021", "recruit") }}.</p>
+</section>
+
+<section id="leakage" class="part-b">
+  <h2><span class="n">۷</span>نشت داده</h2>
+  <p class="takeaway">هر راه نشت یک محافظ در کد دارد و یک تست که آن را می‌پاید.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>نوع نشت</th><th>محافظ</th><th>تست یا شاهد</th></tr></thead>
+    <tbody>
+      <tr><td>دیدن جست‌وجوهای بعد از origin</td><td>ویژگی‌ها فقط از <bdi>AsOfView</bdi> می‌خوانند</td><td>آینده‌ی تصادفی، ویژگی‌های یکسان <span class="pill yes">تست</span></td></tr>
+      <tr><td>برچسب ناقص یا آینده</td><td>آموزش هر ماه فقط روی <bdi>checkin ≤ origin</bdi></td><td>برچسب‌های بعد از cutoff خالی‌اند <span class="pill yes">تست</span></td></tr>
+      <tr><td>آماره روی کل داده</td><td>منحنی، سطح، رشد و base برای هر روز از نو</td><td>همان تست invariance <span class="pill yes">تست</span></td></tr>
+      <tr><td>target encoding</td><td>به کار نرفت</td><td>شهر دیده‌نشده = شناسه‌ی گم‌شده <span class="pill yes">تست</span></td></tr>
+      <tr><td>اعتبارسنجی تصادفی</td><td>فقط rolling-origin ماهانه {{ cite("tashman2000", "bergmeir2012") }}</td><td>origin هر ماه آخرین روز ماه قبل <span class="pill yes">تست</span></td></tr>
+      <tr><td>انتخاب مدل روی ماه گزارش‌شده</td><td>تصمیم روی ۹ ماه؛ ۳ ماه فقط برای وتو</td><td>آزمایش‌های E8 تا E13</td></tr>
+      <tr><td>کالیبراسیون روی ماه ارزیابی</td><td>k از ماه‌های tuning؛ پوشش هر ماه بدون همان ماه</td><td>پوشش out-of-fold <span class="pill yes">تست</span></td></tr>
+      <tr><td>رویدادهای آینده</td><td>فقط تقویم رسمیِ از پیش منتشرشده</td><td>تعطیلی‌های آلودگی آذر عمداً بیرون ماند</td></tr>
+      <tr><td>دوبار شمردن O</td><td>چک هم‌پوشانی دو فایل</td><td>جدول کیفیت داده</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================================================================== part C -->
+<div class="part part-c"><b>بخش سوم</b><div><span>ارزیابی</span><small>روش روی دوازده ماه گذشته، دقیقاً در موقعیت ۳۰ آبان، چقدر خوب بود.</small></div></div>
+
+<section id="backtest" class="part-c">
+  <h2><span class="n">۸</span>آزمون روی گذشته</h2>
+  <p class="takeaway">روی ماه‌های دست‌نخورده خطا {{ k.wape_holdout | pct_fa }} است، تقریباً نصف بهترین روش کلاسیک، و مدل در هر دوازده ماه برنده است.</p>
+  <figure>
+    <div class="ttl">دوازده ماه آزمون</div>
+    {{ charts.timeline }}
+    <figcaption>هر ماه: روز آخر ماه قبل «امروز» است، آموزش فقط روی گذشته‌ی کامل و پیش‌بینی همه‌ی شب‌های ماه. آبی: سه ماه hold-out که در هیچ تصمیمی دیده نشدند؛ خط‌چین نارنجی: ماه جنگ. بقیه، ماه‌های tuning.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">WAPE روی سه ماه hold-out</div>
+    {{ charts.leaderboard }}
+    <figcaption>هر رنگ در همه‌ی نمودارهای این گزارش همان مدل است.</figcaption>
+  </figure>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>مدل</th><th class="n">WAPE tuning</th><th class="n">WAPE hold-out</th><th class="n">bias hold-out</th></tr></thead>
+    <tbody>{% for r in leaderboard %}<tr class="{{ 'me' if r.model == 'lightgbm_calibrated' else '' }}"><td><span class="sw {{ r.cls }}"></span>{{ r.label }}</td><td class="n">{{ r.wape_tuning | pct }}</td><td class="n">{{ r.wape_holdout | pct }}</td><td class="n">{{ r.bias_holdout | signed_pct(1) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <figure>
+    <div class="ttl">هر ماه جداگانه</div>
+    {{ charts.folds }}
+    <figcaption>bias روش‌های ساده ماه به ماه بزرگ و ناپایدار است؛ مدل نهایی جز در ماه‌های شوک (اسفند، تیر) نزدیک صفر می‌ماند.</figcaption>
+  </figure>
+  <figure>
+    <div class="ttl">خطا با دور شدن از امروز</div>
+    {{ charts.horizon }}
+    <figcaption>هر چه شب دورتر باشد O کمتر است و خطا بیشتر؛ مزیت مدل در افق‌های بلند، همان‌جا که کار سخت است، بیشتر است.</figcaption>
+  </figure>
+  <div class="two">
+    <div>
+      <h3>خطا کجا جمع شده</h3>
+      <table>
+        <thead><tr><th>رتبه‌ی حجم</th><th class="n">WAPE</th><th class="n">سهم حجم</th><th class="n">سهم خطا</th></tr></thead>
+        <tbody>{% for r in sizes %}<tr><td>{{ r.size }}</td><td class="n">{{ r.wape | pct }}</td><td class="n">{{ r.volume_share | pct(1) }}</td><td class="n">{{ r.error_share | pct(1) }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p>ده شهر اول بهتر از میانگین پیش‌بینی می‌شوند. مازندران و گیلان بیشترین سهم خطا را دارند: سفرهای کوتاه و دیرتصمیمِ آخر هفته از تهران.</p>
+    </div>
+    <div>
+      <h3>بازه‌ی ۸۰ درصدی</h3>
+      <table>
+        <thead><tr><th>ماه</th><th class="n">سلول‌ها</th><th class="n">با وزن حجم</th></tr></thead>
+        <tbody>{% for r in coverage %}<tr><td>{{ r.label }}</td><td class="n">{{ r.coverage_cells | pct(0) }}</td><td class="n">{{ r.coverage_volume | pct(0) }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p>هر ماه با جدولی سنجیده شده که بدون همان ماه ساخته شده است.</p>
+    </div>
+  </div>
+  <figure>
+    <div class="ttl">مدل به چه نگاه می‌کند</div>
+    {{ charts.shap }}
+    <figcaption>سهم هر ویژگی از میانگین قدر مطلق TreeSHAP روی hold-out {{ cite("lundberg2017", "lundberg2020") }}. <code>pickup_rem_rel</code>، برآورد ضربی R، ستون اصلی است و بقیه آن را برای هر موقعیت تصحیح می‌کنند.</figcaption>
+  </figure>
+</section>
+
+<section id="business" class="part-c">
+  <h2><span class="n">۹</span>از دید قیمت‌گذاری</h2>
+  <p class="takeaway">برتری مدل هم در «کل ماه هر شهر» است و هم در «پخش آن بین شب‌ها»؛ شب‌های شلوغ را هم بهتر پیدا می‌کند.</p>
+  <p>تیم قیمت‌گذاری دو تصمیم می‌گیرد: قیمت پایه‌ی هر شهر و ضریب هر شب. <strong>خطای سطح</strong> اشتباه در کل ماه هر شهر است و <strong>خطای شکل</strong> خطایی که می‌ماند اگر پیش‌بینی هر شهر را به جمع واقعی ماهش برسانیم. <strong>شب پرتقاضا</strong> شبی است دست‌کم ۱٫۳ برابر میانگین ماه همان شهر.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>مدل</th><th class="n">WAPE</th><th class="n">خطای سطح</th><th class="n">خطای شکل</th><th class="n">recall شب پرتقاضا</th><th class="n">precision</th></tr></thead>
+    <tbody>{% for r in business %}<tr class="{{ 'me' if r.model == 'lightgbm_calibrated' else '' }}"><td>{{ r.label }}</td><td class="n">{{ r.wape | pct }}</td><td class="n">{{ r.level | pct }}</td><td class="n">{{ r.shape | pct }}</td><td class="n">{{ r.recall | pct(0) }}</td><td class="n">{{ r.precision | pct(0) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if growth %}<p>رشد پیش‌بینی‌شده در برابر رشد واقعی نسبت به همان ماه پارسال:
+  {% for r in growth %}{{ r.label }} {{ r.growth_forecast | signed_pct(1) | fa }} در برابر {{ r.growth_actual | signed_pct(1) | fa }}{{ "؛ " if not loop.last else "." }}{% endfor %}
+  اختلاف این دو دقیقاً <bdi>bias × (1 + g)</bdi> است، پس مدل رشد را کمی کم می‌گوید.</p>{% endif %}
+  <p>خوشه‌بندی شهرها WAPE را کم می‌کرد ({{ aggregation[-1].wape | pct_fa }} با {{ aggregation[-1].n_clusters | fa }} واحد)، ولی فقط چون خطاهای مثبت و منفی همدیگر را خنثی می‌کنند؛ پیش‌بینی را برای قیمت‌گذاری شهر به شهر بی‌استفاده می‌کرد. خروجی در سطح شهر ماند.</p>
+</section>
+
+<section id="tried" class="part-c">
+  <h2><span class="n">۱۰</span>آنچه امتحان شد و کنار رفت</h2>
+  <p class="takeaway">هر ایده روی ماه‌های tuning و در برابر نوسان seed سنجیده شد؛ فقط وقتی پذیرفته می‌شد که روی hold-out هم بدتر نباشد.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>آزمایش</th><th>چه چیزی</th><th>نتیجه</th><th>حکم</th></tr></thead>
+    <tbody>
+      <tr><td>E3–E4</td><td>شناسه‌ی شهر، کنار گذاشتن جنگ، L1 + Tweedie</td><td>ماه‌های عادی ۱۷٫۵٪ ← ۱۶٫۱٪</td><td><span class="pill yes">پذیرفته</span></td></tr>
+      <tr><td>بازه</td><td>مدل‌های صدک در برابر conformal</td><td>پوشش ۵۸–۶۳٪ در برابر ۷۹–۸۰٪</td><td><span class="pill yes">conformal</span></td></tr>
+      <tr><td>E8</td><td>۲۸ ویژگی پژوهشی در هشت گروه</td><td>tuning ۱۸٫۲ ← ۱۷٫۱٪، hold-out ۹٫۸ ← ۱۰٫۲٪</td><td><span class="pill no">رد</span></td></tr>
+      <tr><td>E9</td><td>۲۳ نسخه‌ی مدل: بازگشتی، مدل هر افق، خوشه‌ی منحنی {{ cite("viverit2023") }}، فاصله‌ی originها، وزن‌ها</td><td>بازگشتی در دی ۱۴۰۳ به ۴۶٪ رسید؛ مدل هر افق روی hold-out بدتر (۱۰٫۱٪)</td><td><span class="pill no">رد</span></td></tr>
+      <tr><td>E10</td><td>پاک کردن جهش‌های ربات</td><td>۱۹٫۹٪ در برابر ۱۹٫۳٪</td><td><span class="pill no">رد</span></td></tr>
+      <tr><td>E11</td><td>شناسه‌ی عددی، embedding رفتاری شهر</td><td>هیچ‌کدام بهتر نبود؛ شهر غریبه حدود ۱۵٪ کم‌برآورد</td><td><span class="pill">شناسه‌ی دسته‌ای ماند</span></td></tr>
+      <tr><td>E12</td><td>معیارهای کسب‌وکاری</td><td>NDCG و Hit@3 مدل‌ها را جدا نمی‌کنند</td><td><span class="pill yes">سطح، شکل، شب پرتقاضا</span></td></tr>
+      <tr><td>E13</td><td>بدون وزن base، هدف خام</td><td>۱۶٫۶ و ۱۶٫۷ در برابر ۱۶٫۱٪، در حد نوسان</td><td><span class="pill">بدون تغییر</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================================================================== part D -->
+<div class="part part-d"><b>بخش چهارم</b><div><span>پیش‌بینی آذر ۱۴۰۴</span><small>عدد نهایی، اینکه کجا جمع شده و چقدر می‌شود به آن تکیه کرد.</small></div></div>
+
+<section id="forecast" class="part-d">
+  <h2><span class="n">۱۱</span>آذر ۱۴۰۴</h2>
+  <p class="takeaway">حدود {{ k.forecast_total | big_fa }} جست‌وجو؛ {{ k.observed_share | pct_fa(0) }} آن تا ۳۰ آبان ثبت شده بود.</p>
+  <p>مدل نهایی روی همه‌ی سطرهایی که تا ۳۰ آبان برچسب کامل داشتند آموزش دید و برای همان روز اجرا شد. خروجی <code>results.csv</code> شامل {{ (k.n_cities * k.n_days) | fa }} سطر است: همه‌ی شهرها × همه‌ی شب‌های آذر (نمودار بالای صفحه).</p>
+  <figure>
+      <div class="ttl">به تفکیک استان</div>
+      {{ charts.provinces }}
+      <figcaption>پیش‌بینی هر استان و تغییرش نسبت به آذر ۱۴۰۳.</figcaption>
+  </figure>
+  <h3>دوازده شهر اول</h3>
+      <table>
+        <thead><tr><th>شهر</th><th class="n">پیش‌بینی</th><th class="n">نسبت به آذر ۱۴۰۳</th><th class="n">ثبت‌شده تا ۳۰ آبان</th></tr></thead>
+        <tbody>{% for r in top_cities %}<tr><td>{{ r.name_fa }}</td><td class="n">{{ r.forecast | big }}</td><td class="n">{{ r.yoy | signed_pct }}</td><td class="n">{{ r.observed | big }}</td></tr>{% endfor %}</tbody>
+      </table>
+  <figure>
+    <div class="ttl">عدد هر روش در همان cutoff</div>
+    {{ charts.triangulation }}
+    <figcaption>مدل نهایی محتاط‌ترین عدد را می‌دهد، و این با سابقه‌اش می‌خواند: bias روش‌های کلاسیک ماه به ماه بین حدود ۱۵٪− و ۱۷٪+ نوسان کرده و bias مدل نهایی در ماه‌های عادی زیر ۶٪ بوده است.</figcaption>
+  </figure>
+  <h3>چرا رشد ۲۰٪ و نه ۲۸٪</h3>
+  <p>در ۳۰ آبان، جست‌وجوهای ثبت‌شده‌ی آذر حدود ۲۸٪ از پارسال در همان نقطه جلوترند، ولی این جلوافتادگی یکنواخت نیست: بیشترش مال چهار شب اول (آخر هفته‌ی بلند تا تعطیلی ۳ آذر) است و نیمه‌ی دوم ماه تقریباً هم‌پای پارسال. منحنی تکمیل هم بعد از جنگ کوتاه‌تر شده است؛ شوک‌ها توزیع lead را جابه‌جا می‌کنند و روشی که منحنی گذشته را ثابت فرض کند خطا می‌کند {{ cite("katz2025") }}. پس دامنه‌ی محتمل کل ماه را از {{ k.forecast_total | big_fa }} (مدل نهایی) تا {{ classic_max | big_fa }} (بالاترین روش کلاسیک) می‌دانیم.</p>
+</section>
+
+<section id="limits" class="part-d">
+  <h2><span class="n">۱۲</span>محدودیت‌ها و قدم بعد</h2>
+  <ul>
+    <li><strong>شوک‌های بعد از cutoff.</strong> تعطیلی‌های اضطراری آلودگی و انرژی آذر ۱۴۰۴ در ۳۰ آبان اعلام نشده بودند و می‌توانند سفرهای کوتاه از تهران به شمال را جابه‌جا کنند؛ بازه بخشی از این ریسک را نشان می‌دهد.</li>
+    <li><strong>جست‌وجو رزرو نیست.</strong> جست‌وجوی تکراری یک کاربر و ربات حجم را بالا می‌برند؛ با کاربر یکتا یا نرخ تبدیل سیگنال تمیزتری ساخته می‌شود.</li>
+    <li><strong>تاریخچه‌ی کوتاه.</strong> فقط دو آذر کامل در داده هست؛ اثر یلدا و تعطیلی‌های قمری با چند مشاهده یاد گرفته می‌شود.</li>
+    <li><strong>شهر تازه.</strong> شهری که مدل رویش آموزش ندیده پیش‌بینی می‌شود ولی حدود ۱۵٪ کم‌برآورد؛ اگر شهرها بین دو آموزش اضافه شوند، یک مدل بدون شناسه برایشان لازم است.</li>
+    <li><strong>قدم بعد.</strong> اجرای روزانه با «امروزِ» تازه برای به‌روزرسانی pickup {{ cite("haensel2011") }}، پایش تغییر منحنی تکمیل، و بررسی کم‌برآوردِ چهار شهر ساحل غربی مازندران.</li>
+  </ul>
+</section>
+
+<!-- ================================================================== part E -->
+<div class="part part-e"><b>پیوست</b><div><span>بازتولید و منابع</span><small>هر عدد این گزارش با یک فرمان دوباره ساخته می‌شود.</small></div></div>
+
+<section id="run" class="part-e">
+  <h2><span class="n">۱۳</span>بازتولید</h2>
+  <p>محیط با uv (پایتون ۳٫۱۲) از روی lockfile ساخته می‌شود، یا با pip از <code>requirements.txt</code>. داده‌ها در <code>data/raw/</code>؛ همه‌ی پارامترها در <code>configs/default.yaml</code> و seed ثابت است.</p>
+  <pre class="cmd">uv sync
+uv run sdf all          # eda → backtest → evaluate → forecast → export → report
+uv run pytest           # unit tests, including the leakage-invariance test
+
+# without uv
+python -m venv .venv && .venv\Scripts\activate
+pip install -r requirements.txt && pip install --no-deps -e .
+sdf all</pre>
+</section>
+
+<section id="refs" class="part-e">
+  <h2><span class="n">۱۴</span>منابع</h2>
+  <p>به ترتیب اولین ارجاع در متن؛ هر DOI با رکورد Crossref و هر پیوند دیگر با خود صفحه چک شد.</p>
+  <ol class="refs">{% for n, r in references.entries() %}
+    <li id="ref-{{ r.key }}" value="{{ n }}">{{ r.text }} <a href="{{ r.url }}">{{ r.url }}</a></li>{% endfor %}
+  </ol>
+  <footer>این گزارش خودکار از خروجی‌های pipeline ساخته شده است (<code>sdf report</code>)؛ همه‌ی عددها از همان اجرایی می‌آیند که <code>results.csv</code> را ساخت.</footer>
+</section>
+
+</main>
+</div>
+
+<script>
+  (function () {
+    var btn = document.getElementById("theme"), root = document.documentElement;
+    var names = { auto: "تم: خودکار", light: "تم: روشن", dark: "تم: تیره" };
+    function show() { btn.textContent = names[root.dataset.theme || "auto"]; }
+    btn.addEventListener("click", function () {
+      var next = { auto: "light", light: "dark", dark: "auto" }[root.dataset.theme || "auto"];
+      if (next === "auto") delete root.dataset.theme; else root.dataset.theme = next;
+      try { if (next === "auto") localStorage.removeItem("report-theme"); else localStorage.setItem("report-theme", next); } catch (e) {}
+      show();
+    });
+    show();
+  })();
+</script>
+</body>
+</html>
