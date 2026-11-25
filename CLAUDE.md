@@ -48,7 +48,8 @@ Finally open the changed pages in the browser (light and dark theme, and a phone
 ## Layout
 
 * `src/stay_demand_forecasting/`: `cube.py` (SearchCube, AsOfView: raises `LeakageError` past the origin),
-  `features.py` (one `FeatureBuilder` per group, plus optional research groups), `calendar.py`, `models/`, `backtest.py`,
+  `features.py` (one `FeatureBuilder` per production group), `candidate_features.py` (optional research groups,
+  off by default), `eda.py` (EDA tables), `calendar.py`, `models/`, `backtest.py`,
   `calibration.py`, `explain.py` (SHAP), `recursive.py` (model study only), `quality.py` (data-quality audit,
   optional `SpikeCleaner`), `geo.py` (province/county by point-in-polygon, display names; never a model input),
   `runner.py` (steps `eda`, `backtest`, `evaluate`, `forecast`, `export`, `report`), `evaluation.py` (business view of the

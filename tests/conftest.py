@@ -9,23 +9,25 @@ import polars as pl
 import pytest
 
 from stay_demand_forecasting.calendar import IranCalendar, same_jalali_day_last_year
-from stay_demand_forecasting.cube import DateAxis, SearchCube
-from stay_demand_forecasting.features import (
+from stay_demand_forecasting.candidate_features import (
     ActivityFeatures,
-    AdditivePickupFeatures,
     CalendarExtraFeatures,
-    CalendarFeatures,
     CityProfileFeatures,
-    CompletionCurveFeatures,
     CurveDriftFeatures,
     GeoFeatures,
     LastYearAlignFeatures,
     LeadMixFeatures,
-    LevelFeatures,
     LongLevelFeatures,
+    PaceFeatures,
+)
+from stay_demand_forecasting.cube import DateAxis, SearchCube
+from stay_demand_forecasting.features import (
+    AdditivePickupFeatures,
+    CalendarFeatures,
+    CompletionCurveFeatures,
+    LevelFeatures,
     MarketFeatures,
     ObservedFeatures,
-    PaceFeatures,
     SeasonalFeatures,
     SnapshotBuilder,
     StaticCityFeatures,

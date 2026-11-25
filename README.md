@@ -138,14 +138,15 @@ src/stay_demand_forecasting/
   quality.py                data-quality audit (spikes, lead cut-off, drops, late cities) + optional SpikeCleaner
   calendar.py               Jalali months, Iranian official holidays
   cube.py                   SearchCube [city × check-in × lead] + leakage-proof AsOfView
-  features.py               feature builders, SnapshotBuilder, LabelBuilder
+  features.py               production feature builders, SnapshotBuilder, LabelBuilder
+  candidate_features.py     optional feature groups from the research review (off by default)
   models/                   Forecaster interface, baselines, LightGBM
   backtest.py               folds, snapshot store, backtester
   calibration.py            scale calibration of R̂ + conformal prediction intervals
   explain.py, recursive.py  TreeSHAP on the hold-out folds; recursive forecasting (model study only)
   evaluation.py             business view of the backtest: level vs shape error, high-demand nights, growth
   pipeline.py, runner.py    orchestration and artifacts
-  analysis.py               EDA tables, incl. sparsity and geography
+  eda.py                    EDA tables, incl. sparsity and geography
   geo.py                    province / county by point-in-polygon, city names (display only)
   reporting/                dashboard JSON, HTML/PDF report
 assets/geo/                 province and county boundaries (geoBoundaries IRN ADM1/ADM2, ODbL 1.0)
