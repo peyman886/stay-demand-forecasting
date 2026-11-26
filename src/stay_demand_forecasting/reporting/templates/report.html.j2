@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" class="fa">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -73,12 +73,71 @@ footer{margin-top:3rem;color:var(--muted);font-size:.82rem;border-top:1px solid 
 ol.refs{direction:ltr;text-align:left;font-size:.8rem;line-height:1.6;color:var(--ink-2);padding-inline-start:2rem}
 ol.refs li{margin:.25rem 0;break-inside:avoid}
 ol.refs a{word-break:break-all}
-table.leak code{overflow-wrap:anywhere;font-size:.8em}
+table.leak code{overflow-wrap:anywhere;font-size:.8em;display:inline-block;max-width:100%;text-align:left}
 table.leak td:last-child{width:34%}
 td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',serif;white-space:nowrap}
 @media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.page{padding:28px 16px}ul.cols{columns:1}table{display:block;overflow-x:auto}}
 @page{size:A4;margin:14mm 12mm}
 @media print{html{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{background:#fff}body{font-size:12.5px}.page{padding:0;max-width:none}h2,h3{break-after:avoid}figure{break-inside:avoid}tr{break-inside:avoid}thead{display:table-header-group}.eq{overflow:visible}}
+
+/* ==== One design system for text, tables and charts ====
+   Measure 760px: about 90 Persian characters a line at 16px. Sizes and spaces are in em of the body, and figures
+   are a share of the measure, so the PDF (13.85px body on a 174mm A4 column) keeps the screen's proportions exactly.
+   Type: body 16 / 1.95 · tables 14 · captions 13.5 · h3 18 · h2 23 · h1 34. Charts are drawn at their final width
+   with 12–14.5px text (0.75–0.9 of the body, one 2.5px step inside a figure).
+   Figure widths: full 760 (dense series, key results) · medium 600 · compact 480 · half 364 (two-column blocks).
+   Space: .25 .5 .75 1 1.5 2 3 4 em. */
+.fa{--s1:.25em;--s2:.5em;--s3:.75em;--s4:1em;--s5:1.5em;--s6:2em;--s7:3em;--s8:4em}
+.fa body{font-size:16px;line-height:1.95}
+.fa .page{max-width:calc(760px + 5em);padding:var(--s7) 2.5em var(--s8)}
+.fa h1{font-size:2.125em;line-height:1.35;margin:0 0 var(--s3)}
+.fa h2{font-size:1.4375em;line-height:1.45;margin:var(--s7) 0 var(--s4);padding-top:var(--s3);border-top-width:2px;gap:.55em}
+.fa h3{font-size:1.125em;line-height:1.5;margin:var(--s6) 0 var(--s2)}
+.fa p{margin:0 0 var(--s4)}
+.fa ul,.fa ol{margin:0 0 var(--s4)}
+.fa li{margin:0 0 var(--s1)}
+.fa section>ol{list-style-type:persian}
+.fa .lede{font-size:1.0625em;max-width:none;margin-bottom:var(--s3)}
+.fa .meta{font-size:.875em;margin-bottom:var(--s6)}
+.fa .kpis{margin:var(--s6) 0}
+.fa .kpi{padding:var(--s4) var(--s3)}
+.fa .kpi .v{font-size:1.75em}
+.fa .kpi .l{font-size:.8125em}
+.fa .callout{margin:var(--s5) 0;padding:var(--s3) var(--s4)}
+.fa .small{font-size:.875em}
+.fa code{font-size:.84em}
+.fa pre.cmd{font-size:.8125em}
+.fa ol.refs{font-size:.8125em}
+/* tables: 14px, hairline rules, tabular numbers aligned on their last digit, headers aligned with their data */
+.fa table{font-size:.875em;margin:var(--s5) 0 var(--s6)}
+.fa th,.fa td{padding:.5em .7em;line-height:1.65}
+.fa th{font-size:.93em}
+.fa td.n,.fa th.n{text-align:right}
+.fa table.leak{font-size:.8125em}
+.fa table.leak code{overflow-wrap:normal;word-break:normal;margin:.1em 0}
+/* figures: a width tier of the measure; the caption is as wide as its figure */
+.fa figure{direction:rtl;margin:var(--s6) auto;width:var(--frac,100%)}
+.fa figure.narrow{max-width:none}
+.fa .chart-head{margin-bottom:var(--s2)}
+.fa .chart-title{font-weight:700;color:var(--ink);font-size:.90625em;line-height:1.5}
+.fa .legend{display:flex;flex-wrap:wrap;gap:0 1.1em;font-size:.8125em;line-height:1.85;color:var(--ink-2);margin-top:var(--s1)}
+.fa .legend .key{display:inline-flex;align-items:center;gap:.45em;white-space:nowrap}
+.fa figure svg{width:auto;height:auto;display:inline}
+.fa .legend svg{flex:none;width:22px;height:12px}
+.fa svg.plot{display:block;width:100%;height:auto;overflow:visible}
+.fa svg.plot text{font-family:inherit}
+.fa svg.plot text.mono{font-family:'Cascadia Code',Consolas,monospace}
+.fa figcaption{font-size:.84375em;line-height:1.8;margin-top:var(--s3)}
+.fa .two{gap:2em;margin:var(--s5) 0}
+.fa .two>figure{width:100%;margin:var(--s2) 0 0}
+.fa .two table{margin-top:0}
+@media screen and (max-width:840px){.fa .page{padding:var(--s6) 16px var(--s7)}.fa .two{grid-template-columns:minmax(0,1fr)}.fa figure{width:100%}.fa .plot-wrap{overflow-x:auto}.fa svg.plot{min-width:var(--w)}}
+@media print{
+  @page{size:A4;margin:16mm 18mm 18mm;@bottom-center{content:counter(page,persian) " از " counter(pages,persian);font-family:'Vazirmatn',Tahoma,sans-serif;font-size:8pt;color:#868aa3}}
+  .fa body{font-size:13.85px}
+  .fa .page{max-width:none;padding:0}
+  .fa h2{margin-top:var(--s7)}
+}
 </style>
 </head>
 <body>
@@ -226,7 +285,7 @@ td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',
     <li>کل جدول snapshot از ساختن همان سه کمیت به راه مستقیم هم زودتر ساخته می‌شود؛ پس ساخت ویژگی در زمان اجرا تقریباً دیده نمی‌شود (بیشتر زمان، آموزش LightGBM است).</li>
     <li>همین بود که می‌شد origin را هر سه روز گرفت، جدول را در هر اجرا از نو و بدون cache ساخت و ده‌ها آزمایش E8 تا E13 را روی همان backtest اجرا کرد.</li>
   </ul>{% endif %}
-  <p>سود دوم از سرعت مهم‌تر است: هیچ کد ویژگی‌ای خود مکعب یا جدول خام را نمی‌گیرد، فقط <bdi>AsOfView</bdi> را. پس نگاه به آینده با طراحی <strong>غیرممکن</strong> است، نه فقط با دقت نادر؛ همان نشت زمانی که مرورهای نشت داده رایج‌ترین خطای مدل‌های پیش‌بینی می‌دانند {{ cite("kaufman2012", "kapoor2023") }}. بخش ۹ همه‌ی انواع نشت و تست‌هایش را آورده است.</p>
+  <p>سود دوم از سرعت مهم‌تر است: هیچ کد ویژگی‌ای خود مکعب یا جدول خام را نمی‌گیرد، فقط <bdi>AsOfView</bdi> را. پس هیچ ویژگی‌ای <strong>نمی‌تواند</strong> داده‌ی بعد از origin را بخواند، چون سازوکار خواندن آن را رد می‌کند؛ درستی به احتیاط در نوشتن هر ویژگی وابسته نیست. این همان نشت زمانی است که مرورهای نشت داده آن را رایج‌ترین خطای مدل‌های پیش‌بینی می‌دانند {{ cite("kaufman2012", "kapoor2023") }}. بخش ۹ همه‌ی انواع نشت و تست‌هایش را آورده است.</p>
   <h3>جدول snapshot</h3>
   <p>برای هر origin گذشته (هر {{ stats.stride | fa }} روز از آذر ۱۴۰۲، به‌علاوه‌ی آخر هر ماه) و هر افق ۱ تا ۳۱، یک سطر ساخته می‌شود: {{ "{:,}".format(stats.rows) | fa }} سطر از {{ stats.origins | fa }} origin با {{ stats.features | fa }} ویژگی.</p>
   <table>
@@ -300,9 +359,9 @@ td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',
   <p><bdi>base</bdi> اندازه‌ی یک روز معمولِ شهر است: میانگین تقاضای نهایی ۲۸ شب کاملِ تا همان origin، به‌اضافه‌ی یک تا برای شهر بی‌جست‌وجو صفر نشود. فقط از گذشته‌ی \(o'\) می‌آید و برای هر origin از نو حساب می‌شود، پس نشتی ندارد. هدف و وزن از آن ساخته می‌شوند:</p>
   <div class="eq">\[ r = \frac{R}{\mathrm{base}}, \quad w = \mathrm{base} \quad \Longrightarrow \quad \sum w\,\left| r - \hat{r} \right| = \sum \left| R - \hat{R} \right| = \sum \left| y - \hat{y} \right| \]</div>
   <ol>
-    <li><strong>زیان آموزش همان صورت کسر WAPE است.</strong> چون \(\hat{y} = O + \hat{R}\) و O معلوم است، خطای وزن‌دار L1 روی r دقیقاً خطای مطلق پیش‌بینی بر حسب جست‌وجوست. مخرج WAPE یعنی \(\sum y\) ثابت است، پس LightGBM همان MAE وزن‌داری را کمینه می‌کند که WAPE با آن نمره می‌دهد (WAPE همان نسبت MAE به میانگین است {{ cite("hyndman2006", "hyndman2025") }})، روی همه‌ی پیش‌بینی‌های آزمایشی گذشته: هر origin × هر افق. بهینه‌ی زیان قدرمطلق میانه‌ی شرطی است، نه میانگین {{ cite("gneiting2011") }}؛ LightGBM هم در L1 بعد از ساختن هر درخت، عدد هر برگ را با میانه‌ی وزن‌دار باقی‌مانده‌های همان برگ عوض می‌کند. میانه به جهش‌های استثنایی (مثل هفته‌ی جنگ) حساس نیست و WAPE هم همین را پاداش می‌دهد.</li>
-    <li><strong>تقسیم بر base زیان را عوض نمی‌کند، شکل مدل را عوض می‌کند.</strong> با L1 بی‌وزن روی خود R هم زیان همان \(\sum \left| R - \hat{R} \right|\) می‌شد. فرق در برگ‌هاست: هر برگ یک عدد ثابت دارد. با هدف خام، برگی که «۳٬۰۰۰ جست‌وجو» می‌گوید برای یک روستا بی‌معناست، پس درخت‌ها اول باید روی اندازه‌ی شهر شاخه بزنند و داده بین گروه‌های اندازه خرد می‌شود. با r هر برگ می‌گوید «R چند برابر یک روز معمولِ همین شهر است» و همان برگ برای تهران و روستا معنا دارد؛ ویژگی‌ها هم نسبی‌اند، پس الگوی مشترک (اثر پنجشنبه، شکل منحنی) از همه‌ی شهرها با هم یاد گرفته می‌شود. این همان مزیت مدل سراسری بر مدل جدا برای هر سری است {{ cite("montero2021") }}.</li>
-    <li><strong>وزن base جلوی تحریف را می‌گیرد.</strong> بدون وزن، زیان \(\sum \left| r - \hat{r} \right|\) خطای <em>نسبی</em> را می‌شمرد و هر سطر روستا هم‌وزن سطر تهران می‌شد؛ چیزی که WAPE نمی‌خواهد. یک مثال عددی ساده:</li>
+    <li><strong>زیان آموزش همان صورت کسر WAPE است.</strong> چون \(\hat{y} = O + \hat{R}\) و O معلوم است، خطای وزن‌دار L1 روی r دقیقاً خطای مطلق پیش‌بینی بر حسب جست‌وجوست. مخرج WAPE یعنی \(\sum y\) ثابت است، پس LightGBM همان MAE وزن‌داری را کمینه می‌کند که WAPE با آن نمره می‌دهد (WAPE همان نسبت MAE به میانگین است {{ cite("hyndman2006", "hyndman2025") }})، روی همه‌ی پیش‌بینی‌های آزمایشی گذشته: هر origin × هر افق. بهینه‌ی زیان قدرمطلق میانه‌ی شرطی است، نه میانگین {{ cite("gneiting2011") }}؛ LightGBM هم در L1 بعد از ساختن هر درخت، عدد هر برگ را با میانه‌ی وزن‌دار باقی‌مانده‌های همان برگ عوض می‌کند. میانه به جهش‌های استثنایی (مثل هفته‌ی جنگ) حساس نیست و WAPE هم به همین دلیل با آن کمتر می‌شود.</li>
+    <li><strong>تقسیم بر base زیان را عوض نمی‌کند، شکل مدل را عوض می‌کند.</strong> با L1 بی‌وزن روی خود R هم زیان همان \(\sum \left| R - \hat{R} \right|\) می‌شد. فرق در برگ‌هاست: هر برگ یک عدد ثابت دارد. با هدف خام، برگی با مقدار «۳٬۰۰۰ جست‌وجو» برای یک روستا معنایی ندارد، پس درخت‌ها اول باید روی اندازه‌ی شهر شاخه بزنند و داده بین گروه‌های اندازه خرد می‌شود. با r هر برگ می‌گوید «R چند برابر یک روز معمولِ همین شهر است» و همان برگ برای تهران و روستا معنا دارد؛ ویژگی‌ها هم نسبی‌اند، پس الگوی مشترک (اثر پنجشنبه، شکل منحنی) از همه‌ی شهرها با هم یاد گرفته می‌شود. این همان مزیت مدل سراسری بر مدل جدا برای هر سری است {{ cite("montero2021") }}.</li>
+    <li><strong>وزن base جلوی تحریف را می‌گیرد.</strong> بدون وزن، زیان \(\sum \left| r - \hat{r} \right|\) خطای <em>نسبی</em> را می‌شمرد و هر سطر روستا هم‌وزن سطر تهران می‌شد، در حالی که WAPE هر سطر را به نسبت حجمش می‌شمارد. یک مثال عددی ساده:</li>
   </ol>
   <table><thead><tr><th>شهر</th><th class="n">\(\mathrm{base}\)</th><th class="n">\(R\)</th><th class="n">\(\hat{R}\)</th><th class="n">\(r\)</th><th class="n">\(\hat{r}\)</th><th class="n">\(\left| r - \hat{r} \right|\)</th><th class="n">\(w\,\left| r - \hat{r} \right| = \left| R - \hat{R} \right|\)</th></tr></thead><tbody>
     <tr><td>شهر بزرگ</td><td class="n">40,000</td><td class="n">12,000</td><td class="n">10,000</td><td class="n">0.300</td><td class="n">0.250</td><td class="n b">0.050</td><td class="n b">2,000</td></tr>
@@ -316,8 +375,8 @@ td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',
     <tr><td>R خام بر حسب جست‌وجو، بدون وزن</td><td class="n">13.5</td><td class="n b">17.0</td><td class="n">17.2</td><td class="n b">29.7</td><td class="n">17.4</td><td class="n b">19.0</td><td class="n">16.7</td></tr>
   </tbody></table>
   <ul>
-    <li><strong>ماه‌های عادی:</strong> مدل فعلی بهترین است، بیشتر به خاطر اردیبهشت (۱۴٫۵ در برابر ۱۷٫۱ و ۱۷٫۲)؛ ولی فاصله‌ها در حد نوسان seed است، پس شاهد تجربی از استدلال بالا ضعیف‌تر است و این را همان‌طور که هست گزارش می‌کنیم.</li>
-    <li><strong>ماه جنگ برعکس است:</strong> آنجا <bdi>base</bdi>، یعنی میانگین ۲۸ شب قبل، با موج خروج خرداد باد کرده بود و هر چیزی که بر آن تقسیم شود یا با آن وزن بگیرد آسیب می‌بیند؛ همان ضعفی که با کنار گذاشتن بازه‌ی جنگ از آموزش مهار شد.</li>
+    <li><strong>ماه‌های عادی:</strong> مدل فعلی بهترین است، بیشتر به خاطر اردیبهشت (۱۴٫۵ در برابر ۱۷٫۱ و ۱۷٫۲)؛ ولی فاصله‌ها در حد نوسان seed است، پس این آزمایش استدلال بالا را فقط به‌طور ضعیف تأیید می‌کند.</li>
+    <li><strong>ماه جنگ برعکس است:</strong> آنجا <bdi>base</bdi>، یعنی میانگین ۲۸ شب قبل، با موج خروج خرداد به‌طور غیرعادی بالا رفته بود و هر چیزی که بر آن تقسیم شود یا با آن وزن بگیرد آسیب می‌بیند؛ همان ضعفی که با کنار گذاشتن بازه‌ی جنگ از آموزش مهار شد.</li>
     <li><strong>تصمیم:</strong> طبق قاعده‌ای که پیش از اجرا نوشته شده بود (نامزد باید روی هر دو عدد زیر نوسان باشد) هیچ‌کدام نامزد نیست و مدل عوض نشد.</li>
     <li><strong>یک فایده‌ی عملی هم می‌ماند:</strong> با r هر برگ و هر مقدار SHAP بر حسب «سهمی از یک روز معمول» خوانده می‌شود و بین شهرها قابل مقایسه است.</li>
   </ul>
@@ -418,14 +477,14 @@ td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',
   {% set bw = business | map(attribute='wape') | min %}{% set bs = business | map(attribute='skill') | max %}{% set bl = business | map(attribute='level') | min %}{% set bsh = business | map(attribute='shape') | min %}{% set br = business | map(attribute='recall') | max %}{% set bp = business | map(attribute='precision') | max %}
   {% for r in business %}<tr class="{{ 'hi' if r.model == 'lightgbm_calibrated' else '' }}"><td>{{ labels[r.model] }}</td><td class="n{{ ' b' if r.wape == bw else '' }}">{{ r.wape | pct }}</td><td class="n{{ ' b' if r.skill == bs else '' }}">{{ r.skill | signed_pct(0) }}</td><td class="n">{{ r.under | pct }} / {{ r.over | pct }}</td><td class="n{{ ' b' if r.level == bl else '' }}">{{ r.level | pct }}</td><td class="n{{ ' b' if r.shape == bsh else '' }}">{{ r.shape | pct }}</td><td class="n{{ ' b' if r.recall == br else '' }}">{{ r.recall | pct(0) }}</td><td class="n{{ ' b' if r.precision == bp else '' }}">{{ r.precision | pct(0) }}</td></tr>{% endfor %}
   </tbody></table>
-  <p>مدل نهایی هم در سطح و هم در شکل از روش‌های ساده بهتر است؛ پس برتری‌اش فقط «حدس بهتر کل ماه» نیست و شب‌های پرتقاضا را هم بهتر پیدا می‌کند. رشد پیش‌بینی‌شده در برابر رشد واقعی نسبت به همان ماه پارسال، که زبان تیم قیمت‌گذاری است. <strong>رشد واقعی</strong> جمع تقاضای واقعی ماه تقسیم بر جمع همان ماه پارسال، منهای یک، است و <strong>رشد پیش‌بینی‌شده</strong> همان نسبت با جمع پیش‌بینی به‌جای تقاضای واقعی؛ اختلافشان دقیقاً \(\mathrm{bias} \times (1 + g)\) است، که \(g\) رشد واقعی است:</p>
+  <p>مدل نهایی هم در سطح و هم در شکل از روش‌های ساده بهتر است؛ پس برتری‌اش فقط در برآورد بهتر جمع کل ماه نیست و شب‌های پرتقاضا را هم بهتر پیدا می‌کند. جدول زیر رشد پیش‌بینی‌شده را در برابر رشد واقعی نسبت به همان ماه پارسال نشان می‌دهد؛ تیم قیمت‌گذاری معمولاً با همین معیار کار می‌کند. <strong>رشد واقعی</strong> جمع تقاضای واقعی ماه تقسیم بر جمع همان ماه پارسال، منهای یک، است و <strong>رشد پیش‌بینی‌شده</strong> همان نسبت با جمع پیش‌بینی به‌جای تقاضای واقعی؛ اختلافشان دقیقاً \(\mathrm{bias} \times (1 + g)\) است، که \(g\) رشد واقعی است:</p>
   <table><thead><tr><th>ماه</th><th class="n">رشد واقعی</th><th class="n">رشد پیش‌بینی‌شده</th></tr></thead><tbody>
   {% for r in business_growth %}<tr><td>{{ r.fold | month_fa }}</td><td class="n">{{ r.growth_actual | signed_pct(1) }}</td><td class="n">{{ r.growth_forecast | signed_pct(1) }}</td></tr>{% endfor %}
   </tbody></table>
   <p class="small">چند متریک پیشنهادی دیگر سنجیده و کنار گذاشته شدند:</p>
   <ul class="small">
     <li><strong>NDCG@10 و Capture@10</strong> رتبه‌بندی شهرها بر اساس جمع ماه را می‌سنجند: ده شهری که پیش‌بینی بالاترین می‌داند واقعاً چقدر تقاضا داشتند، در برابر ده شهر واقعاً اول. Capture@10 نسبت ساده‌ی این دو جمع است و NDCG@10 همان نسبت وقتی رتبه‌های بالاتر وزن بیشتری دارند (وزن \(1/\log_2(\text{rank}+1)\)). نتیجه (مدل نهایی ۰٫۹۹۷، پارسال × رشد ۰٫۹۹۷، pickup ضربی ۰٫۹۹۵): رتبه را اندازه‌ی شهر تعیین می‌کند و هیچ مدلی را از دیگری جدا نمی‌کند.</li>
-    <li><strong>Peak Hit Rate@3</strong> برای هر یک از ۵۰ شهر اول می‌پرسد از سه شب پرتقاضای واقعی ماه، چندتا جزو سه شب اول پیش‌بینی هم بوده‌اند (۰ تا ۱، میانگین شهرها). نتیجه (مدل نهایی ۰٫۷۷ و یک پروفایل ساده‌ی روز هفته، یعنی میانگین هر روز هفته در ۵۶ شب قبل، ۰٫۷۰): «پنجشنبه‌ها» تقریباً همه‌اش را حل می‌کنند.</li>
+    <li><strong>Peak Hit Rate@3</strong> برای هر یک از ۵۰ شهر اول می‌پرسد از سه شب پرتقاضای واقعی ماه، چندتا جزو سه شب اول پیش‌بینی هم بوده‌اند (۰ تا ۱، میانگین شهرها). نتیجه (مدل نهایی ۰٫۷۷ و یک پروفایل ساده‌ی روز هفته، یعنی میانگین هر روز هفته در ۵۶ شب قبل، ۰٫۷۰): بیشتر این امتیاز فقط از تشخیص پنجشنبه‌ها به دست می‌آید.</li>
     <li>جمع کم‌برآورد و بیش‌برآورد و خطای رشد هم از WAPE و bias به دست می‌آیند و فقط برای توضیح آمده‌اند.</li>
   </ul>
   {% endif %}
@@ -453,7 +512,7 @@ td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',
       <table><thead><tr><th class="n">شهرهای جدا</th><th class="n">تعداد واحد خروجی</th><th class="n">WAPE</th></tr></thead><tbody>
       {% for r in aggregation %}<tr class="{{ 'hi' if loop.first else '' }}"><td class="n">{{ r.keep_top }}</td><td class="n">{{ r.n_clusters }}</td><td class="n">{{ r.wape | pct }}</td></tr>{% endfor %}
       </tbody></table>
-      <p>ادغام دم بلند (ده‌ها شهر کوچک) تقریباً اثری ندارد چون آن شهرها سهم ناچیزی از حجم دارند؛ کاهش‌های بزرگ‌تر فقط با ادغام شهرهای بزرگ به دست می‌آید که صرفاً خنثی‌شدن مکانیکی خطاست و پیش‌بینی را برای تیم <bdi>Pricing</bdi> بی‌استفاده می‌کند. <strong>خروجی در سطح شهر است و <code>clusters.csv</code> لازم نیست.</strong></p>
+      <p>ادغام دم بلند (ده‌ها شهر کوچک) تقریباً اثری ندارد چون آن شهرها سهم ناچیزی از حجم دارند؛ کاهش‌های بزرگ‌تر فقط با ادغام شهرهای بزرگ به دست می‌آید که فقط حاصل خنثی شدن خطاهای مثبت و منفی در جمع است و پیش‌بینی را برای تیم <bdi>Pricing</bdi> بی‌استفاده می‌کند. <strong>خروجی در سطح شهر است و <code>clusters.csv</code> لازم نیست.</strong></p>
     </div>
     <figure>{{ charts.aggregation | safe }}</figure>
   </div>
@@ -473,7 +532,7 @@ td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',
   <ul>
     <li><strong>با سابقه‌اش سازگار است:</strong> bias روش‌های کلاسیک در ماه‌های اخیر بین حدود ۱۵٪− و ۱۷٪+ نوسان کرده، در حالی که bias مدل نهایی در همه‌ی ماه‌های عادی کمتر از ۶٪ بوده است.</li>
     <li><strong>pace یکنواخت نیست</strong> (شکل زیر): روی هم آذر ۱۴۰۴ حدود {{ pace_total | pct(0) | fa }} از پارسال جلوتر است، ولی این جلو بودن در شب‌های {{ g1.first | fa }} تا {{ g1.last | fa }} (آخر هفته‌ی بلند تا تعطیلی ۳ آذر) حدود {{ g1.ratio | pct(0) | fa }}، در شب‌های {{ g2.first | fa }} تا {{ g2.last | fa }} حدود {{ g2.ratio | pct(0) | fa }} و در شب‌های {{ g3.first | fa }} تا {{ g3.last | fa }} فقط {{ g3.ratio | pct(0) | fa }} است.</li>
-    <li><strong>منحنی تکمیل کوتاه‌تر شده</strong> (برنامه‌ریزی دقیقه‌ی نودی‌تر بعد از جنگ)؛ شوک‌ها توزیع lead time را جابه‌جا می‌کنند و روشی که منحنی گذشته را ثابت فرض کند خطا می‌کند {{ cite("katz2025") }}.</li>
+    <li><strong>منحنی تکمیل کوتاه‌تر شده</strong> (بعد از جنگ، سفرها نزدیک‌تر به تاریخ ورود برنامه‌ریزی می‌شوند)؛ شوک‌ها توزیع lead time را جابه‌جا می‌کنند و روشی که منحنی گذشته را ثابت فرض کند خطا می‌کند {{ cite("katz2025") }}.</li>
   </ul>
   <p>پس دامنه‌ی محتمل کل ماه را حدود {{ k.forecast_total | big_fa }} (مدل نهایی) تا {{ classic_max | big_fa }} (بالاترین روش کلاسیک) می‌دانیم.</p>
   <figure>{{ charts.pace_by_day | safe }}<figcaption>pace هر شب آذر: جست‌وجوهای ثبت‌شده‌ی هر شب تا cutoff همان سال (۳۰ آبان ۱۴۰۴ و ۳۰ آبان ۱۴۰۳)، یعنی در افق یکسان. شب‌های اول بسیار جلوترند ولی نیمه‌ی دوم ماه تقریباً هم‌پای پارسال است؛ برای همین پیش‌بینی کل محتاط‌تر از pace کل ({{ pace_total | signed_pct(0) | fa }}) است.</figcaption></figure>
@@ -496,9 +555,9 @@ td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',
 
 <section>
   <h2><span class="n">۹</span>نشت داده (data leakage): انواع، محافظ‌ها و تست‌ها</h2>
-  <p>نشت یعنی مدل در آموزش یا ارزیابی چیزی ببیند که در لحظه‌ی پیش‌بینی (۳۰ آبان) در دسترس نبوده. نتیجه‌اش backtest خوش‌بینانه و پیش‌بینی‌ای بدتر از وعده است؛ مرورها نشت را از رایج‌ترین دلیل‌های نتایج تکرارنشدنی در یادگیری ماشین می‌دانند {{ cite("kaufman2012", "kapoor2023") }}. در nowcasting خطر بیشتر است، چون داده‌ی هر شب ورود روزبه‌روز کامل‌تر می‌شود و یک فیلتر جاافتاده کافی است تا جست‌وجوهای «فردا» وارد ویژگی شوند.</p>
-  <div class="callout"><p>قاعده‌ی پروژه این بود: <strong>نشت را با طراحی غیرممکن کن و با تست ثابت کن</strong>، نه با دقت.</p></div>
-  <p>جدول زیر هر نوع نشت را با شکلی که در این مسئله پیدا می‌کرد، محافظش و تستی که آن را می‌پاید آورده است (همه در <code>tests/</code>، با داده‌ی ساختگی کوچک و بدون نیاز به فایل‌های داده).</p>
+  <p>نشت یعنی مدل در آموزش یا ارزیابی چیزی ببیند که در لحظه‌ی پیش‌بینی (۳۰ آبان) در دسترس نبوده. نتیجه‌اش این است که backtest خوش‌بینانه می‌شود و پیش‌بینی در عمل از نتیجه‌ی backtest بدتر درمی‌آید؛ مرورها نشت را از رایج‌ترین دلیل‌های نتایج تکرارنشدنی در یادگیری ماشین می‌دانند {{ cite("kaufman2012", "kapoor2023") }}. در nowcasting خطر بیشتر است، چون داده‌ی هر شب ورود روزبه‌روز کامل‌تر می‌شود و یک فیلتر جاافتاده کافی است تا جست‌وجوهای «فردا» وارد ویژگی شوند.</p>
+  <p>در این پروژه جلوی نشت با ساختار کد گرفته شده است (خواندن داده‌ی بعد از origin خطا می‌دهد) و نبودنش با تست بررسی می‌شود؛ به احتیاط در نوشتن تک‌تک ویژگی‌ها تکیه نشده است.</p>
+  <p>جدول زیر هر نوع نشت را با شکلی که در این مسئله پیدا می‌کرد، محافظش و تستی که آن را بررسی می‌کند آورده است (همه در <code>tests/</code>، با داده‌ی ساختگی کوچک و بدون نیاز به فایل‌های داده).</p>
   <table class="small leak">
     <thead><tr><th>نوع نشت</th><th>در این مسئله چطور رخ می‌داد</th><th>محافظ</th><th>تست یا شاهد</th></tr></thead>
     <tbody>

@@ -109,7 +109,7 @@ pip install --no-deps -e .                       # registers the sdf command
 sdf all
 ```
 
-Outputs: `outputs/results.csv`, `outputs/report.html`, `outputs/report.pdf`.
+Outputs: `outputs/results.csv`, `outputs/report.html`, `outputs/report.pdf` (the report, in Persian, charts drawn as SVG).
 
 Dashboard (Next.js, static export) after `sdf all` has written `web/public/data/`:
 
@@ -160,7 +160,7 @@ docs/process/               plan, decisions (ADR-lite), progress log, experiment
 
 ## Tooling
 
-uv (Python 3.12) · Polars · NumPy · LightGBM · python-holidays · Jinja2 + matplotlib + latex2mathml (report) ·
+uv (Python 3.12) · Polars · NumPy · LightGBM · python-holidays · Jinja2 + latex2mathml + hand-drawn SVG charts (report) ·
 Next.js + ECharts + deck.gl/MapLibre (dashboard) · pytest · ruff.
 `requirements.txt` is exported from `uv.lock` for the assignment.
 

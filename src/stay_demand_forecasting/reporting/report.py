@@ -7,6 +7,10 @@ Formulas are written in the template as LaTeX between ``\\( … \\)`` (inline) o
 turned into MathML (:func:`render_math`), which the browser and the PDF draw natively: real hats, sums with
 their limits, fractions, and a left-to-right formula that never wraps or reorders inside Persian text.
 Every date the reader sees is Jalali: ``date_fa`` in prose, :func:`jalali_dates` for machine-written lines.
+
+Charts are drawn by :mod:`.charts_fa` as SVG, in Persian, with the page's font, each at its final width: one of four
+tiers of the 760px text column (:data:`FA_TIERS`). The figure takes that share of the column, so the PDF printed
+from the same page keeps the screen's proportions (the design system is at the top of the template's CSS).
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ from latex2mathml.converter import convert as latex_to_mathml
 from ..calendar import JALALI_MONTHS_EN, JALALI_MONTHS_FA, iran_weekday, to_jalali
 from ..config import PROJECT_ROOT, Settings
 from ..geo import AdminBoundaries, simplify
-from . import charts
+from . import charts_fa
 from .references import CitationIndex
 from .results import FINAL, MODEL_LABELS, WEEKDAYS_FA, ResultBundle, jalali_label
 
@@ -52,6 +56,9 @@ BROWSERS = (
 # Azar nights compared with last year's pace: the long weekend up to the 3 Azar holiday, the next ten nights, the rest
 PACE_GROUPS = ((1, 4), (5, 14), (15, 30))
 GEO_CREDIT = "Boundaries: geoBoundaries IRN ADM1 (simplified), © OpenStreetMap contributors, ODbL 1.0"
+# chart widths (CSS px) as tiers of the 760px text column; "half" is one column of a two-column block
+FA_MEASURE = 760
+FA_TIERS = {"full": 760, "medium": 600, "compact": 480, "half": 364}
 
 
 def pct(x: float | None, digits: int = 1) -> str:
@@ -113,6 +120,36 @@ def jalali_dates(text: str) -> str:
     return _ISO_DATE.sub(lambda m: jalali_label(date(int(m[1]), int(m[2]), int(m[3]))), text)
 
 
+_SIZED = re.compile(r'<figure([^>]*)>(<div class="chart" data-frac="([0-9.]+)")')
+
+
+def size_figures(page: str) -> str:
+    """A figure takes the share of the column its chart was drawn for, so the caption is as wide as the chart."""
+    return _SIZED.sub(lambda m: f'<figure{m[1]} style="--frac:{m[3]}%">{m[2]}', page)
+
+
+_CODE = re.compile(r"<code>([^<\s]{25,})</code>")
+_LEAK = re.compile(r'<table class="small leak">.*?</table>', re.S)
+
+
+def soft_breaks(page: str) -> str:
+    """In the leakage table, let a long test name (``test_snapshot_features_invariant_to_future_data``) wrap after
+    an underscore instead of anywhere."""
+
+    def table(m: re.Match) -> str:
+        return _CODE.sub(lambda c: "<code>" + c[1].replace("_", "_<wbr>") + "</code>", m[0])
+
+    return _LEAK.sub(table, page)
+
+
+def in_tier(fragment: str, column: float) -> str:
+    """Mark a Persian chart with its share of ``column`` (the text column, or one column of a two-column block)."""
+    width = float(re.search(r'class="plot" viewBox="0 0 (\d+)', fragment)[1])
+    return fragment.replace(
+        '<div class="chart"', f'<div class="chart" data-frac="{min(width / column, 1) * 100:.2f}"', 1
+    )
+
+
 def heat(ratio: float) -> str:
     """Cell tint for a ratio to the mean: pomegranate above 1, lapis below, stronger the further from 1."""
     if ratio >= 1:
@@ -150,18 +187,21 @@ class HtmlReportBuilder:
         self._env = env
 
     def build(self, out_html: Path) -> Path:
+        """``report.html`` and the PDF printed from it."""
         citations = CitationIndex()
-        html = self._env.get_template("report.html.j2").render(
-            **self._context(), cite=citations.cite, references=citations
+        page = self._env.get_template("report.html.j2").render(
+            **self._context(), charts=self._charts(), cite=citations.cite, references=citations
         )
         if citations.uncited():
             log.warning("references never cited in the report: %s", ", ".join(citations.uncited()))
-        out_html.write_text(render_math(html), encoding="utf-8", newline="\n")
-        log.info("report: %s", out_html)
-        pdf = self._to_pdf(out_html)
-        if pdf:
-            log.info("report: %s", pdf)
+        self._write(out_html, soft_breaks(size_figures(render_math(page))))
+        self._to_pdf(out_html, out_html.with_suffix(".pdf"))
         return out_html
+
+    @staticmethod
+    def _write(path: Path, page: str) -> None:
+        path.write_text(page, encoding="utf-8", newline="\n")
+        log.info("report: %s", path)
 
     # ------------------------------------------------------------------ context
     def _context(self) -> dict:
@@ -236,28 +276,39 @@ class HtmlReportBuilder:
             "bench": json.loads(bench.read_text(encoding="utf-8"))
             if (bench := b.paths.root / "cube_benchmark.json").exists()
             else None,
-            "charts": {
-                "history": charts.daily_history_chart(b.eda("daily"), b.daily_forecast, self._settings.forecast.cutoff),
-                "monthly": charts.monthly_chart(b.eda("monthly")),
-                "lead": charts.lead_chart(b.eda("lead_profile")),
-                "completion": charts.completion_heatmap(b.eda("completion")),
-                "concentration": charts.concentration_chart(b.eda("concentration")),
-                "activity": charts.log_activity_chart(b.eda("log_activity")),
-                "zeros": charts.zero_share_chart(b.eda("sparsity_cities")),
-                "pace_by_day": charts.pace_by_day_chart(
-                    b.pace_by_h.join(b.daily_forecast.select("h", "dow"), on="h"), self._pace_groups()
-                ),
-                "map": self._forecast_map(),
-                "leaderboard": charts.leaderboard_chart(lb),
-                "folds": charts.fold_chart(
-                    b.fold_table, [FINAL, "multiplicative_pickup", "yoy_seasonal"], MODEL_LABELS
-                ),
-                "horizon": charts.horizon_chart(b.horizon_curve, curve_models, MODEL_LABELS),
-                "importance": charts.importance_chart(b.importance_summary),
-                "forecast": charts.forecast_chart(b.daily_forecast),
-                "aggregation": charts.aggregation_chart(b.aggregation),
-                "holdout_azar": charts.holdout_daily_chart(b.predictions, "Azar 1403", FINAL),
-            },
+        }
+
+    def _charts(self) -> dict[str, str]:
+        """The report's SVG charts, each at the width tier its information calls for:
+        full for dense series and the key results, medium for a standard chart, compact for a few values,
+        half inside a two-column block next to tables."""
+        b = self._b
+        cf = charts_fa
+        w = FA_TIERS
+        curve_models = [FINAL, "multiplicative_pickup", "additive_pickup", "yoy_seasonal"]
+        cutoff = self._settings.forecast.cutoff
+        charts_in_column = {
+            "history": cf.daily_history(b.eda("daily"), b.daily_forecast, cutoff, w["full"]),
+            "lead": cf.lead_profile(b.eda("lead_profile"), w["medium"]),
+            "monthly": cf.monthly(b.eda("monthly"), w["full"]),
+            "completion": cf.completion_heatmap(b.eda("completion"), w["full"]),
+            "concentration": cf.concentration(b.eda("concentration"), w["compact"]),
+            "activity": cf.log_activity(b.eda("log_activity"), w["full"]),
+            "zeros": cf.zero_share(b.eda("sparsity_cities"), w["full"]),
+            "leaderboard": cf.leaderboard(b.leaderboard, w["compact"]),
+            "folds": cf.folds(b.fold_table, [FINAL, "multiplicative_pickup", "yoy_seasonal"], w["medium"]),
+            "horizon": cf.horizon(b.horizon_curve, curve_models, w["medium"]),
+            "holdout_azar": cf.holdout_daily(b.predictions, "Azar 1403", FINAL, w["full"]),
+            "forecast": cf.forecast_daily(b.daily_forecast, w["full"]),
+            "pace_by_day": cf.pace_by_day(self._pace_with_weekday(), self._pace_groups(), w["full"]),
+            "map": cf.forecast_map(self._map_cities(), self._province_rings(), GEO_CREDIT, w["medium"]),
+        }
+        charts_in_half = {
+            "importance": cf.importance(b.importance_summary, w["half"]),
+            "aggregation": cf.aggregation(b.aggregation, w["half"]),
+        }
+        return {k: in_tier(v, FA_MEASURE) for k, v in charts_in_column.items()} | {
+            k: in_tier(v, w["half"]) for k, v in charts_in_half.items()
         }
 
     def _weekday_table(self) -> list[dict]:
@@ -282,13 +333,18 @@ class HtmlReportBuilder:
             out.append({"first": first, "last": last, "ratio": float(g["obs_1404"].sum() / g["obs_1403"].sum() - 1)})
         return out
 
-    def _forecast_map(self) -> str:
+    def _pace_with_weekday(self) -> pl.DataFrame:
+        return self._b.pace_by_h.join(self._b.daily_forecast.select("h", "dow"), on="h")
+
+    def _map_cities(self) -> pl.DataFrame:
+        return self._b.city_forecast.select("name_en", "name_fa", "lat", "long", "forecast", "yoy")
+
+    @staticmethod
+    def _province_rings() -> list:
         provinces = AdminBoundaries(
             PROJECT_ROOT / "assets" / "geo" / "geoBoundaries-IRN-ADM1_simplified.geojson", merge_by_name=True
         )
-        rings = [r for a in provinces.areas for r in (simplify(ring, 0.02) for ring in a.rings) if len(r) >= 4]
-        cities = self._b.city_forecast.select("name_en", "lat", "long", "forecast", "yoy")
-        return charts.forecast_map(cities, rings, GEO_CREDIT)
+        return [r for a in provinces.areas for r in (simplify(ring, 0.02) for ring in a.rings) if len(r) >= 4]
 
     def _shap_table(self, n: int = 12) -> list[dict]:
         """Top features by SHAP share, with their share inside each horizon bucket."""
@@ -308,14 +364,13 @@ class HtmlReportBuilder:
         return ""
 
     @staticmethod
-    def _to_pdf(html: Path) -> Path | None:
+    def _to_pdf(html: Path, pdf: Path) -> Path | None:
         browser = next((p for p in BROWSERS if p.exists()), None) or (
             Path(found) if (found := shutil.which("msedge") or shutil.which("chrome")) else None
         )
         if browser is None:
             log.warning("no Chromium browser found; skipping PDF export")
             return None
-        pdf = html.with_suffix(".pdf")
         cmd = [
             str(browser),
             "--headless=new",
@@ -330,4 +385,5 @@ class HtmlReportBuilder:
         except (subprocess.SubprocessError, OSError) as exc:
             log.warning("PDF export failed: %s", exc)
             return None
+        log.info("report: %s", pdf)
         return pdf
