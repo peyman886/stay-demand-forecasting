@@ -309,3 +309,27 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
 * On a phone, wide tables scroll inside their own box, so the page itself is never wider than the screen (it was
   727 px); table headers that mix Persian and Latin words keep their right-to-left order.
 * `results.csv` unchanged; 77 tests pass.
+
+## Stage 19 — The report in Persian with its own charts and one design system (done, 2026-11-26)
+
+* `outputs/report_fa.html` / `.pdf`: the same template and text as `report.html`, with every chart redrawn in Persian
+  as SVG (`reporting/charts_fa.py` on a small toolkit, `reporting/svg.py`): Persian labels and digits, the page's own
+  font, month axes that name each Jalali year once, a bidi-safe layout of mixed Persian/Latin labels. Every element of
+  the matplotlib charts is kept (series, annotations, axis titles, legends, the map's ODbL credit).
+* A design system for the edition, after a review of report and figure typesetting practice (journal artwork guides:
+  figure text set at final size, consistent across figures, within ~2 pt inside one; caption under the figure, a step
+  smaller than the body; 45–90 characters a line; tabular numbers on hairline rules): a 760 px column (~88 Persian
+  characters a line, measured), body 16 / 1.95, tables 14, captions 13.5, chart text 12–14.5; four figure widths
+  chosen per chart by its density (760 / 600 / 480 / 364), the caption as wide as the figure; one spacing scale. All
+  sizes are relative, so the PDF, printed from the same page on a 174 mm A4 column with Persian page numbers, keeps the
+  screen's proportions (28 pages).
+* Visual QA with Playwright on the installed Edge: three rounds of real-scale screenshots of the whole page plus DOM
+  measurements (rendered vs designed chart width, every font size, characters per line, overlapping or clipped text
+  in each chart, table overflow); fixed an axis title running past its chart, the map key touching the credit line,
+  tight heatmap rows, slanted month labels too close at the end of a series, test names breaking mid-word, and the
+  phone rule leaking into print. Phone width: the page never scrolls sideways; charts and wide tables scroll in place.
+* Both editions: slogan-like or colloquial sentences rewritten in plain technical Persian with the same meaning
+  (e.g. the leakage rule, "WAPE rewards", "the language of the pricing team").
+* The Persian edition then replaced the first report: `outputs/report.html` / `.pdf` are now this edition, the
+  matplotlib charts (`reporting/charts.py`) and the matplotlib dependency are gone.
+* `results.csv` unchanged; 53 test functions pass.

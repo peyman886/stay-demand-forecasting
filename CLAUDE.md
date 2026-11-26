@@ -54,7 +54,8 @@ Finally open the changed pages in the browser (light and dark theme, and a phone
   optional `SpikeCleaner`), `geo.py` (province/county by point-in-polygon, display names; never a model input),
   `runner.py` (steps `eda`, `backtest`, `evaluate`, `forecast`, `export`, `report`), `evaluation.py` (business view of the
   backtest: level vs shape error, high-demand nights, growth), `reporting/` (dashboard JSON, report,
-  feature explainer).
+  feature explainer). The report's charts are Persian SVG drawn by `reporting/charts_fa.py` on `svg.py`, at the
+  width tiers of the design system at the top of the template's CSS.
 * `configs/default.yaml`: every tunable value (windows, shrinkage, folds, model parameters);
   `configs/place_names_fa.yaml`: Persian province/county/place names and hand-checked city overrides.
 * `assets/geo/`: geoBoundaries IRN ADM1/ADM2 (OpenStreetMap, ODbL 1.0). Committed on purpose (not data from the
