@@ -418,14 +418,14 @@ td.f{direction:ltr;text-align:left;font-family:'Cambria Math','Times New Roman',
   {% set bw = business | map(attribute='wape') | min %}{% set bs = business | map(attribute='skill') | max %}{% set bl = business | map(attribute='level') | min %}{% set bsh = business | map(attribute='shape') | min %}{% set br = business | map(attribute='recall') | max %}{% set bp = business | map(attribute='precision') | max %}
   {% for r in business %}<tr class="{{ 'hi' if r.model == 'lightgbm_calibrated' else '' }}"><td>{{ labels[r.model] }}</td><td class="n{{ ' b' if r.wape == bw else '' }}">{{ r.wape | pct }}</td><td class="n{{ ' b' if r.skill == bs else '' }}">{{ r.skill | signed_pct(0) }}</td><td class="n">{{ r.under | pct }} / {{ r.over | pct }}</td><td class="n{{ ' b' if r.level == bl else '' }}">{{ r.level | pct }}</td><td class="n{{ ' b' if r.shape == bsh else '' }}">{{ r.shape | pct }}</td><td class="n{{ ' b' if r.recall == br else '' }}">{{ r.recall | pct(0) }}</td><td class="n{{ ' b' if r.precision == bp else '' }}">{{ r.precision | pct(0) }}</td></tr>{% endfor %}
   </tbody></table>
-  <p>مدل نهایی هم در سطح و هم در شکل از روش‌های ساده بهتر است؛ پس برتری‌اش فقط «حدس بهتر کل ماه» نیست و شب‌های پرتقاضا را هم بهتر پیدا می‌کند. رشد پیش‌بینی‌شده در برابر رشد واقعی نسبت به همان ماه پارسال، که زبان تیم قیمت‌گذاری است (اختلافشان دقیقاً \(\mathrm{bias} \times (1 + g)\) است):</p>
+  <p>مدل نهایی هم در سطح و هم در شکل از روش‌های ساده بهتر است؛ پس برتری‌اش فقط «حدس بهتر کل ماه» نیست و شب‌های پرتقاضا را هم بهتر پیدا می‌کند. رشد پیش‌بینی‌شده در برابر رشد واقعی نسبت به همان ماه پارسال، که زبان تیم قیمت‌گذاری است. <strong>رشد واقعی</strong> جمع تقاضای واقعی ماه تقسیم بر جمع همان ماه پارسال، منهای یک، است و <strong>رشد پیش‌بینی‌شده</strong> همان نسبت با جمع پیش‌بینی به‌جای تقاضای واقعی؛ اختلافشان دقیقاً \(\mathrm{bias} \times (1 + g)\) است، که \(g\) رشد واقعی است:</p>
   <table><thead><tr><th>ماه</th><th class="n">رشد واقعی</th><th class="n">رشد پیش‌بینی‌شده</th></tr></thead><tbody>
   {% for r in business_growth %}<tr><td>{{ r.fold | month_fa }}</td><td class="n">{{ r.growth_actual | signed_pct(1) }}</td><td class="n">{{ r.growth_forecast | signed_pct(1) }}</td></tr>{% endfor %}
   </tbody></table>
   <p class="small">چند متریک پیشنهادی دیگر سنجیده و کنار گذاشته شدند:</p>
   <ul class="small">
-    <li>NDCG@10 و Capture@10 روی رتبه‌بندی شهرها (مدل نهایی ۰٫۹۹۷، پارسال × رشد ۰٫۹۹۷، pickup ضربی ۰٫۹۹۵): رتبه را اندازه‌ی شهر تعیین می‌کند و هیچ مدلی را از دیگری جدا نمی‌کند.</li>
-    <li>Peak Hit Rate@3 (مدل نهایی ۰٫۷۷ و یک پروفایل ساده‌ی روز هفته ۰٫۷۰): «پنجشنبه‌ها» تقریباً همه‌اش را حل می‌کنند.</li>
+    <li><strong>NDCG@10 و Capture@10</strong> رتبه‌بندی شهرها بر اساس جمع ماه را می‌سنجند: ده شهری که پیش‌بینی بالاترین می‌داند واقعاً چقدر تقاضا داشتند، در برابر ده شهر واقعاً اول. Capture@10 نسبت ساده‌ی این دو جمع است و NDCG@10 همان نسبت وقتی رتبه‌های بالاتر وزن بیشتری دارند (وزن \(1/\log_2(\text{rank}+1)\)). نتیجه (مدل نهایی ۰٫۹۹۷، پارسال × رشد ۰٫۹۹۷، pickup ضربی ۰٫۹۹۵): رتبه را اندازه‌ی شهر تعیین می‌کند و هیچ مدلی را از دیگری جدا نمی‌کند.</li>
+    <li><strong>Peak Hit Rate@3</strong> برای هر یک از ۵۰ شهر اول می‌پرسد از سه شب پرتقاضای واقعی ماه، چندتا جزو سه شب اول پیش‌بینی هم بوده‌اند (۰ تا ۱، میانگین شهرها). نتیجه (مدل نهایی ۰٫۷۷ و یک پروفایل ساده‌ی روز هفته، یعنی میانگین هر روز هفته در ۵۶ شب قبل، ۰٫۷۰): «پنجشنبه‌ها» تقریباً همه‌اش را حل می‌کنند.</li>
     <li>جمع کم‌برآورد و بیش‌برآورد و خطای رشد هم از WAPE و bias به دست می‌آیند و فقط برای توضیح آمده‌اند.</li>
   </ul>
   {% endif %}
