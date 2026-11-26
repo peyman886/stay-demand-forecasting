@@ -237,16 +237,7 @@ class DashboardExporter:
 
     def _pace_by_h(self) -> list[dict]:
         """National O at the cutoff per Azar day: 1404 (real cutoff) vs 1403 (its own cutoff, same horizon)."""
-        b = self._bundle
-        now = b.forecast.group_by("h").agg(obs_1404=pl.col("obs").sum())
-        last = (
-            b.predictions.filter((pl.col("fold") == "Azar 1403") & (pl.col("model") == "observed_only"))
-            .group_by("h")
-            .agg(obs_1403=pl.col("obs").sum(), y_1403=pl.col("y").sum())
-        )
-        return b.to_records(
-            now.join(last, on="h", how="left").with_columns(ratio=pl.col("obs_1404") / pl.col("obs_1403")).sort("h")
-        )
+        return self._bundle.to_records(self._bundle.pace_by_h)
 
     def _model(self) -> dict:
         b = self._bundle

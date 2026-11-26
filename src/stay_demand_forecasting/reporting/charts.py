@@ -2,11 +2,13 @@
 
 Colours: the light-mode steps of the dashboard's validated palette (CVD-safe adjacent pairs).
 Thin marks, hairline grid, no dual axes, a legend only when there are ≥ 2 series.
+Date axes are Jalali (month starts, or the day of the Jalali month), like every date in the report.
 """
 
 from __future__ import annotations
 
 import io
+from datetime import date
 
 import matplotlib
 
@@ -14,11 +16,17 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
+from matplotlib.collections import PolyCollection
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.ticker import FuncFormatter, PercentFormatter
 
+from ..calendar import JALALI_MONTHS_EN, iran_weekday, to_jalali
+
 TURQUOISE, POMEGRANATE, LAPIS, SAFFRON, MAGENTA = "#0f8f82", "#d63a52", "#5563d6", "#b8780f", "#b04a9e"
-INK, INK2, MUTED, GRID, SURFACE = "#1c2140", "#4b5170", "#868aa3", "#e6e4dc", "#fbfaf7"
+INK, INK2, MUTED, GRID, SURFACE, WASH = "#1c2140", "#4b5170", "#868aa3", "#e6e4dc", "#fbfaf7", "#f3f1ea"
 SERIES = (TURQUOISE, POMEGRANATE, LAPIS, SAFFRON, MAGENTA)
+WEEK = ("Sa", "Su", "Mo", "Tu", "We", "Th", "Fr")  # Iranian week, Saturday first
+WEEKDAY_NAMES = ("Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
 
 plt.rcParams.update(
     {
@@ -64,28 +72,165 @@ def _thousands(x, _pos=None) -> str:
     return f"{x:.0f}"
 
 
-def pace_chart(pace: pl.DataFrame) -> str:
-    fig, ax = plt.subplots(figsize=(7.2, 3.2))
-    colors = {1402: LAPIS, 1403: TURQUOISE, 1404: POMEGRANATE}
-    for year, grp in pace.sort("days_before", descending=True).group_by("year", maintain_order=True):
-        y = year[0]
-        ax.plot(-grp["days_before"], grp["observed"], color=colors[y], lw=2, label=f"Azar {y}")
-        last = grp.filter(pl.col("days_before") == 1)
-        if last.height:
-            ax.annotate(
-                f"{_thousands(last['observed'][0])}",
-                (-1, last["observed"][0]),
-                xytext=(4, 0),
-                textcoords="offset points",
-                va="center",
-                fontsize=8.5,
-                color=INK,
-            )
-    ax.set_xlabel("days before 1 Azar (origin = last day of Aban)")
+def _jalali_months(ax, days: list[date]) -> None:
+    """Tick every Jalali month start on a date axis ("Azar 1403"), the axis spanning ``days``."""
+    starts = [d for d in days if to_jalali(d)[2] == 1]
+    labels = [f"{JALALI_MONTHS_EN[m - 1]} {y}" for y, m, _ in map(to_jalali, starts)]
+    ax.set_xticks(starts, labels, fontsize=6.5, rotation=55, ha="right", rotation_mode="anchor")
+    ax.set_xlim(min(days), max(days))
+
+
+def daily_history_chart(daily: pl.DataFrame, forecast: pl.DataFrame, cutoff: date) -> str:
+    """Final demand of every check-in night up to the cutoff, its 7-night mean, official holidays, and the forecast."""
+    h = daily.filter(pl.col("checkin") <= cutoff).sort("checkin")
+    h = h.with_columns(mean7=pl.col("y").rolling_mean(7, center=True))
+    f = forecast.sort("checkin")
+    fig, ax = plt.subplots(figsize=(7.2, 3.3))
+    ax.plot(h["checkin"], h["y"], color=LAPIS, lw=0.6, alpha=0.45, label="final demand per check-in night")
+    ax.plot(h["checkin"], h["mean7"], color=LAPIS, lw=1.8, label="7-night mean")
+    hol = h.filter(pl.col("is_holiday") == 1)
+    ax.scatter(
+        hol["checkin"],
+        hol["y"],
+        s=12,
+        color=SAFFRON,
+        zorder=3,
+        edgecolor=SURFACE,
+        linewidth=0.6,
+        label="official holiday",
+    )
+    ax.plot(f["checkin"], f["y_hat"], color=POMEGRANATE, lw=1.8, label="forecast, Azar 1404")
+    _jalali_months(ax, h["checkin"].to_list() + f["checkin"].to_list())
+    ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
+    ax.set_ylabel("searches per check-in night")
+    ax.set_title("Every check-in night in the data, and the Azar 1404 forecast")
+    ax.set_ylim(0, float(h["y"].max()) * 1.18)  # room for the legend above the peaks
+    ax.legend(loc="upper left", ncol=4, fontsize=7.8)
+    ax.grid(axis="x", visible=False)
+    return _svg(fig)
+
+
+def pace_by_day_chart(pace: pl.DataFrame, groups: list[dict]) -> str:
+    """Searches logged by the cutoff for each Azar night, this year vs last year at the same horizon."""
+    p = pace.sort("h")
+    x = p["h"].to_numpy()
+    fig, ax = plt.subplots(figsize=(7.4, 3.3))
+    ax.bar(x, p["obs_1404"], color=TURQUOISE, width=0.72, label="Azar 1404: logged by 30 Aban 1404")
+    ax.plot(
+        x,
+        p["obs_1403"],
+        color=LAPIS,
+        lw=1.6,
+        marker="o",
+        ms=3,
+        markeredgecolor=SURFACE,
+        markeredgewidth=0.8,
+        label="Azar 1403: logged by 30 Aban 1403 (same horizon)",
+    )
+    top = float(max(p["obs_1404"].max(), p["obs_1403"].max()))
+    for g in groups:
+        ax.plot([g["first"] - 0.4, g["last"] + 0.4], [top * 1.07] * 2, color=INK2, lw=0.9)
+        ax.text(
+            (g["first"] + g["last"]) / 2,
+            top * 1.1,
+            f"nights {g['first']}–{g['last']}: {g['ratio']:+.0%}",
+            ha="center",
+            fontsize=7.8,
+            color=INK,
+        )
+    ax.set_xticks(x, [f"{int(h)}\n{WEEK[int(d)]}" for h, d in zip(x, p["dow"], strict=True)], fontsize=7.5)
+    ax.set_xlabel("Azar night (weekday of 1404)")
     ax.set_ylabel("searches already logged")
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
-    ax.set_title("Pace: Azar demand already on the books, by year")
-    ax.legend(loc="upper left")
+    ax.set_ylim(0, top * 1.22)
+    ax.set_title("Pace per Azar night: logged so far this year vs last year")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=2, fontsize=7.8)
+    ax.grid(axis="x", visible=False)
+    return _svg(fig)
+
+
+def zero_share_chart(cities: pl.DataFrame) -> str:
+    """Share of zero nights per city against its mean, next to what Poisson and negative binomial expect."""
+    c = cities.filter(pl.col("mean") > 0).with_columns(lx=pl.col("mean").log10())
+    binned = (
+        c.with_columns(k=(pl.col("lx") * 2).floor())
+        .group_by("k")
+        .agg(x=10 ** pl.col("lx").mean(), local=pl.col("p0_local").mean(), nb=pl.col("p0_nb").mean())
+        .sort("k")
+    )
+    fig, ax = plt.subplots(figsize=(7.2, 3.4))
+    ax.scatter(c["mean"], c["zero_share"], s=11, color=TURQUOISE, alpha=0.55, lw=0, label="each city (observed)")
+    m = np.logspace(-3, 4.8, 160)
+    ax.plot(m, np.exp(-m), color=MUTED, lw=1.4, ls="--", label="Poisson with the annual mean")
+    ax.plot(
+        binned["x"], binned["local"], color=SAFFRON, lw=2, marker="o", ms=4, label="Poisson with the seasonal level"
+    )
+    ax.plot(binned["x"], binned["nb"], color=POMEGRANATE, lw=2, marker="o", ms=4, label="negative binomial")
+    ax.set_xscale("log")
+    ax.set_xlim(0.003, 60000)
+    ax.set_ylim(-0.02, 1.02)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_xlabel("mean searches per check-in night (last 365 nights, log scale)")
+    ax.set_ylabel("share of zero nights")
+    ax.set_title("Zero nights per city vs what Poisson and negative binomial expect")
+    ax.legend(loc="upper right")
+    return _svg(fig)
+
+
+def forecast_map(cities: pl.DataFrame, provinces: list[np.ndarray], credit: str, labels: int = 9) -> str:
+    """One circle per city: area = Azar 1404 forecast, colour = change vs Azar 1403; province borders behind."""
+    c = cities.sort("forecast", descending=True)
+    lon, lat = c["long"].to_numpy(), c["lat"].to_numpy()
+    size = np.maximum(1400 * c["forecast"].to_numpy() / float(c["forecast"].max()), 5)
+    yoy = c["yoy"].to_numpy()
+    known = ~np.isnan(yoy.astype(float))
+    fig, ax = plt.subplots(figsize=(7.2, 6.1))
+    ax.add_collection(PolyCollection(provinces, facecolor=WASH, edgecolor="#cfccc2", linewidth=0.5, zorder=1))
+    ax.scatter(lon[~known], lat[~known], s=size[~known], facecolor="none", edgecolor=MUTED, lw=0.6, zorder=2)
+    cmap = LinearSegmentedColormap.from_list("yoy", [LAPIS, "#dcdad3", POMEGRANATE])
+    dots = ax.scatter(
+        lon[known],
+        lat[known],
+        s=size[known],
+        c=np.clip(yoy[known].astype(float), -0.5, 0.5),
+        cmap=cmap,
+        norm=Normalize(-0.5, 0.5),
+        edgecolor=SURFACE,
+        linewidth=0.7,
+        alpha=0.92,
+        zorder=3,
+    )
+    placed: list[tuple[float, float]] = []
+    for name, x, y in zip(c["name_en"], lon, lat, strict=True):
+        if len(placed) == labels:
+            break
+        if any(abs(x - a) < 1.3 and abs(y - b) < 0.6 for a, b in placed):
+            continue  # keep labels apart on the crowded Caspian coast
+        placed.append((x, y))
+        ax.annotate(name, (x, y), xytext=(7, 5), textcoords="offset points", fontsize=7.5, color=INK, zorder=4)
+    for v in (10_000, 100_000, 1_000_000):
+        ax.scatter(
+            [], [], s=1400 * v / float(c["forecast"].max()), facecolor="none", edgecolor=INK2, label=_thousands(v)
+        )
+    ax.scatter([], [], s=20, facecolor="none", edgecolor=MUTED, label="no Azar 1403 base")
+    ax.legend(
+        loc="lower left",
+        title="Azar 1404 searches",
+        title_fontsize=7.8,
+        labelspacing=2.6,
+        handletextpad=1.8,
+        borderpad=1.4,
+    )
+    cb = fig.colorbar(dots, ax=ax, fraction=0.03, pad=0.01, format=PercentFormatter(1.0, decimals=0))
+    cb.set_label("change vs Azar 1403 (clipped at ±50%)", color=INK2, fontsize=8)
+    cb.outline.set_visible(False)
+    ax.set_aspect(1 / np.cos(np.radians(32.5)))
+    ax.set_xlim(43.8, 63.6)
+    ax.set_ylim(24.8, 40.0)
+    ax.set_axis_off()
+    ax.set_title("Azar 1404 forecast per city: area = searches, colour = change vs Azar 1403")
+    ax.text(0.0, -0.02, credit, transform=ax.transAxes, fontsize=6.5, color=MUTED, va="top")
     return _svg(fig)
 
 
@@ -135,21 +280,6 @@ def completion_heatmap(completion: pl.DataFrame) -> str:
     return _svg(fig)
 
 
-def weekday_chart(weekday: pl.DataFrame) -> str:
-    names = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]
-    w = weekday.filter(pl.col("province") == "All").sort("dow")
-    fig, ax = plt.subplots(figsize=(4.6, 2.7))
-    colors = [POMEGRANATE if r > 1.1 else LAPIS for r in w["ratio"]]
-    ax.bar(names, w["ratio"], color=colors, width=0.7)
-    ax.axhline(1, color=MUTED, lw=0.8)
-    for i, r in enumerate(w["ratio"]):
-        ax.text(i, r + 0.02, f"{r:.2f}×", ha="center", fontsize=8, color=INK)
-    ax.set_title("Check-in weekday vs weekly mean")
-    ax.grid(axis="x", visible=False)
-    ax.set_ylim(0, max(w["ratio"]) * 1.15)
-    return _svg(fig)
-
-
 def concentration_chart(conc: pl.DataFrame) -> str:
     fig, ax = plt.subplots(figsize=(4.6, 2.7))
     ax.plot(conc["rank"], conc["cum_share"], color=TURQUOISE, lw=2)
@@ -177,9 +307,11 @@ def log_activity_chart(act: pl.DataFrame) -> str:
         zorder=3,
         label="anomalous day (>1.8× or <0.55× rolling median)",
     )
+    _jalali_months(ax, act["log_date"].to_list())
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
-    ax.set_title("Searches per log date: June-2025 war spike and isolated drops")
+    ax.set_title("Searches per log date: the Khordad-1404 war spike and isolated drops")
     ax.legend(loc="upper left")
+    ax.grid(axis="x", visible=False)
     return _svg(fig)
 
 
@@ -262,10 +394,9 @@ def forecast_chart(daily: pl.DataFrame) -> str:
     ax.bar(x, d["y_hat"] - d["obs"], bottom=d["obs"], color=POMEGRANATE, width=0.72, label="forecast remaining (R̂)")
     ax.vlines(x, d["band_lo"], d["band_hi"], color=INK2, lw=1, label="P10–P90 (backtest errors)")
     ax.plot(x, d["y_last_year"], color=LAPIS, lw=1.6, marker="o", ms=3, label="same weekday, Azar 1403 (actual)")
-    week = ["Sa", "Su", "Mo", "Tu", "We", "Th", "Fr"]
-    labels = [f"{j[-2:]}\n{week[int(w)]}" for j, w in zip(d["jalali"], d["dow"], strict=True)]
+    labels = [f"{j[-2:]}\n{WEEK[int(w)]}" for j, w in zip(d["jalali"], d["dow"], strict=True)]
     ax.set_xticks(x, labels, fontsize=7.5)
-    ax.set_xlabel("Azar 1404 day (1 Azar = Sat 22 Nov 2025)")
+    ax.set_xlabel(f"Azar 1404 day (1 Azar = {WEEKDAY_NAMES[int(d['dow'][0])]})")
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
     ax.set_title("National demand forecast per check-in day")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=2, fontsize=7.8)
@@ -326,8 +457,9 @@ def holdout_daily_chart(preds: pl.DataFrame, fold: str, model: str) -> str:
         markeredgecolor=SURFACE,
         markeredgewidth=0.8,
     )
-    week = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
-    ax.set_xticks(x, [f"{c.day}\n{week[c.weekday()]}" for c in d["checkin"].to_list()], fontsize=7)
+    days = d["checkin"].to_list()
+    ax.set_xticks(x, [f"{to_jalali(c)[2]}\n{WEEK[iran_weekday(c)]}" for c in days], fontsize=7)
+    ax.set_xlabel(f"{fold} night (Jalali day and weekday)")
     ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
     ax.set_title(f"Hold-out {fold}: national demand per check-in day")
     ax.legend(loc="upper left")

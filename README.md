@@ -160,7 +160,7 @@ docs/process/               plan, decisions (ADR-lite), progress log, experiment
 
 ## Tooling
 
-uv (Python 3.12) · Polars · NumPy · LightGBM · python-holidays · Jinja2 + matplotlib (report) ·
+uv (Python 3.12) · Polars · NumPy · LightGBM · python-holidays · Jinja2 + matplotlib + latex2mathml (report) ·
 Next.js + ECharts + deck.gl/MapLibre (dashboard) · pytest · ruff.
 `requirements.txt` is exported from `uv.lock` for the assignment.
 
