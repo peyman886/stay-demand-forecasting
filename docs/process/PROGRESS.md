@@ -277,3 +277,35 @@ Top cities: 1183 Tehran, 8978 Ramsar, 9356 Mashhad, 4995 Qeshm, 7339 Rasht, 9547
   `features.py` holds only what the production model uses (`_broadcast` / `_ratio` became the shared `broadcast` /
   `safe_ratio`); `analysis.py` is now `eda.py`, named after the step it serves. Pure moves: 74 tests pass, `sdf eda`,
   `forecast`, `export` and `report` re-ran and `results.csv` is byte-identical.
+
+## Stage 17 — Formulas in the technical report drawn as MathML (done, 2026-11-26)
+
+* The second report (PR #5, `report_v2`) was set aside: the first report reads better. Its work is kept in a git stash
+  and on the `report-v2` branch, not on main.
+* Formulas in `report.html.j2` were plain text: inline ones wrapped across lines and, inside Persian text, could come out
+  in the wrong order; sums showed their limits as small subscripts; hats were combining characters. Every formula is
+  now LaTeX between `\( … \)` or `\[ … \]` in the template, and `report.render_math` turns it into MathML
+  (`latex2mathml`, new dependency), which Edge draws natively in the HTML and the PDF: real hats, limits under Σ,
+  fractions, always left to right and never split. Two fixes on top: o′ keeps its prime beside the letter, and a
+  parenthesis around an inline formula stays on its line. Display formulas are slightly smaller in print so the widest
+  one fits A4. `tests/test_report_math.py` covers the conversion; numbers and text are unchanged.
+
+## Stage 18 — Technical report made easier to read (done, 2026-11-26)
+
+* Long paragraphs of `report.html.j2` became lists or tables where the content is a list: the data-quality findings
+  (finding, size, what it is, effect on the model), the cube benchmark timings, the cities whose point falls outside
+  their code's province, the E11 city-identity results (5-fold WAPE, seen vs never-seen city), the E8/E9 variants, the
+  E13 and pricing-metric findings, the calendar notes. No sentence or number was dropped: a word and number diff of the
+  rendered text against the previous report shows only the Gregorian dates and the two replaced charts gone.
+* New charts, the report's own matplotlib versions of site figures: every check-in night with the forecast (in place
+  of the Azar-only pace chart), zero nights per city against Poisson and negative binomial (next to the sparsity
+  findings), pace per Azar night this year vs last year (next to the triangulation, which quotes its three groups), and
+  a map of the forecast per city (area = searches, colour = change vs Azar 1403) on geoBoundaries ADM1 with the
+  OpenStreetMap / ODbL credit. The weekday chart became the weekday × province table. `pace_by_h` moved from the
+  dashboard exporter into `ResultBundle` so both read the same table (`eda.json` byte-identical).
+* Every date the reader sees is Jalali (`date_fa`, `jalali_dates` for `validation.md`; Jalali month ticks and days on
+  the chart axes). Key numbers in tables are bold (best model per column, largest error share, weekly peak). Formulas
+  are sized in em, like the text around them. A note at the top points readers to the dashboard for the full write-up.
+* On a phone, wide tables scroll inside their own box, so the page itself is never wider than the screen (it was
+  727 px); table headers that mix Persian and Latin words keep their right-to-left order.
+* `results.csv` unchanged; 77 tests pass.

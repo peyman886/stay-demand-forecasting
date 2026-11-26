@@ -307,6 +307,17 @@ class ResultBundle:
         )
 
     @cached_property
+    def pace_by_h(self) -> pl.DataFrame:
+        """National O at the cutoff per Azar day: 1404 (real cutoff) vs 1403 (its own cutoff, same horizon)."""
+        now = self.forecast.group_by("h").agg(obs_1404=pl.col("obs").sum())
+        last = (
+            self.predictions.filter((pl.col("fold") == "Azar 1403") & (pl.col("model") == "observed_only"))
+            .group_by("h")
+            .agg(obs_1403=pl.col("obs").sum(), y_1403=pl.col("y").sum())
+        )
+        return now.join(last, on="h", how="left").with_columns(ratio=pl.col("obs_1404") / pl.col("obs_1403")).sort("h")
+
+    @cached_property
     def triangulation(self) -> pl.DataFrame:
         """Azar-1404 total by method at the real cutoff, next to each method's hold-out WAPE and bias."""
         base = pl.read_parquet(self.paths.forecast / "baselines.parquet").drop("checkin").sum()
