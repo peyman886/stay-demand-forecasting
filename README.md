@@ -4,7 +4,8 @@ Nowcasting search demand for every (city, check-in date) of **Azar 1404** (2025-
 with data logged up to **Aban 30, 1404** (2025-11-21). Take-home assignment for the Pricing & Data Science
 team at Jabama.
 
-> The datasets and the assignment text are **not** in this repository (sharing them is prohibited).
+> The datasets and the assignment text are **not** in this repository (sharing them is prohibited); the
+> background research is in `docs/research/`.
 > Put `search_data.csv`, `evaluation.csv` and `cities.csv` in `data/raw/` (or pass `--data-dir`).
 
 ## Results
@@ -156,6 +157,7 @@ tests/                      unit tests
 web/                        dashboard + documentation site
 docs/guide/                 walkthrough of the method and code (Persian), rendered in the dashboard
 docs/process/               plan, decisions (ADR-lite), progress log, experiments
+docs/research/              the four deep-research requests and reports behind the design
 ```
 
 ## Tooling

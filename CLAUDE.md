@@ -6,8 +6,9 @@ that is the dashboard **and** the documentation: every chapter of `docs/guide/*.
 
 ## Hard rules
 
-* The repository is private and stays private. Never commit the datasets (`/data/`, `*.csv` except
-  `outputs/results.csv`) or the task brief (`/task/`); the assignment forbids sharing them.
+* The repository is public. Never commit the datasets (`/data/`, `*.csv` except `outputs/results.csv`), rows
+  copied from them, or anything in `/task/` (task brief, job description, interview notes); the assignment forbids
+  sharing them. Check `git status` before every commit, and never paste sample rows into docs.
 * Never send the user's personal details (name, email) to any external service.
 * Delete to the Recycle Bin, never permanently.
 
@@ -68,7 +69,8 @@ Finally open the changed pages in the browser (light and dark theme, and a phone
 * `reporting/references.py`: the report's sources (DOI or page checked); the report numbers them in order of first
   `cite(...)`, and `docs/guide/13-glossary.md` lists the same links (checked by `tests/test_docs_sync.py`).
 * `docs/guide/`: the chapters shown on the site (four sections, defined in `web/src/lib/sitemap.ts`); every chapter
-  opens with a short "در یک نگاه" summary; `docs/process/`: progress log, decisions, experiments.
+  opens with a short "در یک نگاه" summary; `docs/process/`: progress log, decisions, experiments;
+  `docs/research/`: the four deep-research requests and reports (background, not shown on the site).
 * `web/`: Next.js 16 static export; data comes from `web/public/data/*.json` written by `sdf export`.
   Charts are ECharts through `components/EChart.tsx`; colours only from `lib/theme.ts` (`usePalette()`), so both
   themes work. Mixed Persian/Latin chart labels go through `isolate()` from `lib/format.ts`.

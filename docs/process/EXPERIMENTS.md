@@ -98,7 +98,7 @@ while the final model stays within ±6 %. Context: pace vs Azar 1403 is +39 % fo
 
 ## E8 — Feature ideas from the research review (tuning folds only)
 
-The three research reports (task/research, not committed) proposed more features than the 44 in v1.0. Everything not
+The three research reports (`docs/research/`, 01–03) proposed more features than the 44 in v1.0. Everything not
 yet built became 28 features in 8 optional groups (`features.extra_groups`, builders in `features.py`; all read through
 `AsOfView` and are covered by the future-noise leakage test). `scripts/feature_study.py` builds one snapshot store with
 every candidate and trains the production model (L1 + Tweedie, city id, war window excluded) on the core 44 features

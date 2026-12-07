@@ -1,37 +1,63 @@
-# Python
+# ── Never public ────────────────────────────────────────────────────────────────────────────────────────────
+# The assignment forbids sharing the datasets and the task brief: keep them local only.
+# Anchored to the root: a bare `data/` also matched web/src/app/data (the EDA page source).
+/data/
+/task/
+# Any raw or tabular data file, wherever it lands. The one exception is the submitted forecast.
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.arrow
+*.xls
+*.xlsx
+*.pkl
+*.pickle
+*.joblib
+!outputs/results.csv
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/
+CLAUDE.local.md
+
+# ── Re-created by the pipeline ──────────────────────────────────────────────────────────────────────────────
+# `uv run sdf all` writes these from the data (model files, snapshots, dashboard JSON)
+artifacts/
+web/public/data/
+web/public/vendor/
+# Submission archive (built from git, see README)
+outputs/*.zip
+
+# ── Python ──────────────────────────────────────────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 *.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
 
-# Data: the assignment forbids sharing the datasets — never commit them.
-# Anchored to the root: a bare `data/` also matched web/src/app/data (the EDA page source).
-/data/
-*.csv
-
-# The task brief, job description and research notes: also not to be shared (kept locally only)
-/task/
-!outputs/results.csv
-
-# Pipeline artifacts (re-created by `uv run sdf all`)
-artifacts/
-
-# Web
+# ── Web ─────────────────────────────────────────────────────────────────────────────────────────────────────
 web/node_modules/
 web/.next/
 web/out/
 web/next-env.d.ts
-web/public/data/
-web/public/vendor/
+*.tsbuildinfo
 
-# OS / editors
+# ── OS / editors ────────────────────────────────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+desktop.ini
 .idea/
 .vscode/
-
-# Submission archive (built from git, see README)
-outputs/*.zip
-.claude/
+*.log
